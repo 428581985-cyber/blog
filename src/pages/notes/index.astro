@@ -1,0 +1,9 @@
+---
+import { getNotes, getProfile } from '../../lib/content';
+import NotesListTemplate from '../../themes/antfu/NotesListTemplate.astro';
+
+const profile = getProfile();
+const notes = await getNotes();
+---
+
+<NotesListTemplate profile={profile} notes={notes} />

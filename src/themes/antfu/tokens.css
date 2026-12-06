@@ -1,0 +1,22 @@
+/* Design Tokens: antfu.me calm restraint × pure black × zero radius */
+:root,
+[data-theme="dark"] {
+  --bg-page: #000000;
+  --bg-surface: #050505;
+  --bg-hover: rgba(255, 255, 255, 0.035);
+
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.28);
+
+  --ink-primary: #ededed;
+  --ink-secondary: rgba(255, 255, 255, 0.68);
+  --ink-muted: rgba(255, 255, 255, 0.38);
+
+  --radius: 0px;
+
+  --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --content-width: 700px;
+  --wide-width: 1180px;
+}

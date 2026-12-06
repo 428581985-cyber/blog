@@ -1,0 +1,29 @@
+---
+import {
+  getFeaturedProjects,
+  getLabProjects,
+  getLiveTelemetry,
+  getNotes,
+  getProfile,
+} from '../lib/content';
+import HomeTemplate from '../themes/antfu/HomeTemplate.astro';
+import HeroAmbientSlot from '../widgets/HeroAmbientSlot.astro';
+import LiveTelemetrySlot from '../widgets/LiveTelemetrySlot.astro';
+
+const profile = getProfile();
+const featuredProjects = await getFeaturedProjects();
+const labProjects = await getLabProjects();
+const notes = await getNotes();
+const telemetry = await getLiveTelemetry();
+---
+
+<HomeTemplate
+  profile={profile}
+  featuredProjects={featuredProjects}
+  labProjects={labProjects}
+  recentNotes={notes.slice(0, 5)}
+  notesCount={notes.length}
+>
+  <HeroAmbientSlot slot="hero-visual" />
+  <LiveTelemetrySlot slot="live-status" telemetry={telemetry} />
+</HomeTemplate>

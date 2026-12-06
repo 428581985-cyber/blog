@@ -1,0 +1,746 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import type { ArchTreeData, ArchTreeView } from '../lib/types';
+
+/**
+ * 三层嵌套架构导航（antfu.me 纯黑零圆角风格 + 方向感层间切换动效）
+ * L1 系统全景（嵌套 D2） -> L2 子系统架构（D2） -> L3 源码文件级清单
+ */
+interface Props {
+  tree: ArchTreeData;
+}
+
+const { tree } = Astro.props;
+const allViews = Object.values(tree.views);
+const rootView = tree.views[tree.rootViewId];
+const repoBase = (tree.repoBaseUrl ?? '').replace(/\/+$/, '');
+
+function readSvg(svgPath: string): string {
+  const fullPath = path.join(process.cwd(), 'public', svgPath.replace(/^\//, ''));
+  try {
+    return fs.readFileSync(fullPath, 'utf-8');
+  } catch {
+    return '';
+  }
+}
+
+const LEVEL_BADGE: Record<ArchTreeView['level'], string> = {
+  L1: 'L1 · 全景',
+  L2: 'L2 · 子系统',
+  L3: 'L3 · 源码文件',
+};
+
+const clientTreeMeta = {
+  rootViewId: tree.rootViewId,
+  views: Object.fromEntries(
+    allViews.map((v) => [
+      v.id,
+      {
+        id: v.id,
+        level: v.level,
+        levelLabel: LEVEL_BADGE[v.level],
+        label: v.label,
+        parentId: v.parentId,
+        drillMap: v.kind === 'diagram' ? v.drillMap : {},
+      },
+    ])
+  ),
+};
+---
+
+<section class="arch-tree" data-arch-tree aria-label="三层嵌套系统架构">
+  <!-- 顶部终端风路径面包屑 + 层级指示 -->
+  <div class="tree-topbar">
+    <nav class="tree-crumbs" data-tree-crumbs aria-label="架构层级导航">
+      <button type="button" class="crumb-btn is-current" data-crumb-id={rootView.id}>
+        {rootView.label}
+      </button>
+    </nav>
+
+    <div class="tree-top-right">
+      <span class="level-badge" data-level-badge>{LEVEL_BADGE[rootView.level]}</span>
+      <button type="button" class="up-btn" data-up-btn hidden>
+        ← 上一级
+      </button>
+    </div>
+  </div>
+
+  <!-- 视图舞台：带高度过渡与方向感缩放/位移切换 -->
+  <div class="tree-stage" data-tree-stage>
+    {
+      allViews.map((view) => {
+        const isRoot = view.id === tree.rootViewId;
+        if (view.kind === 'diagram') {
+          const svgMarkup = readSvg(view.svgPath);
+          return (
+            <figure
+              class="tree-view"
+              data-view-id={view.id}
+              data-view-kind="diagram"
+              hidden={!isRoot}
+            >
+              <div class="d2-canvas" data-d2-canvas>
+                <Fragment set:html={svgMarkup} />
+              </div>
+              <div class="d2-legend" aria-hidden="true">
+                <span class="legend-item">
+                  <svg width="16" height="6" viewBox="0 0 16 6"><line x1="0" y1="3" x2="16" y2="3" stroke="#888888" stroke-width="1.6" /></svg>
+                  <span>主数据流</span>
+                </span>
+                <span class="legend-sep">·</span>
+                <span class="legend-item">
+                  <svg width="16" height="6" viewBox="0 0 16 6"><line x1="0" y1="3" x2="16" y2="3" stroke="#a1a1a1" stroke-width="1.2" stroke-dasharray="3 2" /></svg>
+                  <span>异步回传/免代理</span>
+                </span>
+                <span class="legend-sep">·</span>
+                <span class="legend-item">
+                  <svg width="16" height="6" viewBox="0 0 16 6"><line x1="0" y1="3" x2="16" y2="3" stroke="#f5a623" stroke-width="1.4" stroke-dasharray="3 2" /></svg>
+                  <span>容灾降级</span>
+                </span>
+              </div>
+              <figcaption class="tree-foot">
+                <span class="tree-caption">{view.caption}</span>
+                <a href={view.svgPath} target="_blank" rel="noreferrer" class="raw-link">
+                  查看原图 ↗
+                </a>
+              </figcaption>
+            </figure>
+          );
+        }
+
+        return (
+          <div class="tree-view" data-view-id={view.id} data-view-kind="files" hidden={!isRoot}>
+            <div class="files-box">
+              <div class="files-head">
+                <div>
+                  <h3 class="files-title">{view.title}</h3>
+                  <p class="files-summary">{view.summary}</p>
+                </div>
+                <span class="files-count">{String(view.files.length).padStart(2, '0')} FILES</span>
+              </div>
+
+              <div class="files-table">
+                <div class="files-row files-row-head" aria-hidden="true">
+                  <span>文件</span>
+                  <span>职责</span>
+                  <span>关键设计与容灾点</span>
+                </div>
+
+                {view.files.map((file) => (
+                  <div class="files-row">
+                    <div class="file-path-cell">
+                      {repoBase ? (
+                        <a
+                          href={`${repoBase}/${file.path}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          class="file-link"
+                        >
+                          <code>{file.path}</code>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : (
+                        <code class="file-path">{file.path}</code>
+                      )}
+                    </div>
+                    <div class="file-role">{file.role}</div>
+                    <div class="file-highlight">{file.highlight}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div class="tree-foot">
+              <span class="tree-caption">
+                {repoBase
+                  ? '点击文件路径可直接跳转 GitHub 源码。'
+                  : '源码仓库暂为私有，开源后将支持点击路径直达 GitHub 源码。'}
+              </span>
+              <button
+                type="button"
+                class="raw-link-btn"
+                data-back-parent={view.parentId ?? tree.rootViewId}
+              >
+                ← 返回上一级
+              </button>
+            </div>
+          </div>
+        );
+      })
+    }
+  </div>
+
+  <script type="application/json" data-tree-meta set:html={JSON.stringify(clientTreeMeta)}></script>
+</section>
+
+<script>
+  document.querySelectorAll('[data-arch-tree]').forEach((root) => {
+    const metaEl = root.querySelector('[data-tree-meta]');
+    if (!metaEl) return;
+
+    let treeMeta;
+    try {
+      treeMeta = JSON.parse(metaEl.textContent || '{}');
+    } catch {
+      return;
+    }
+
+    const viewsMeta = treeMeta.views || {};
+    const rootViewId = treeMeta.rootViewId || 'l1';
+    const crumbsNav = root.querySelector('[data-tree-crumbs]');
+    const levelBadge = root.querySelector('[data-level-badge]');
+    const upBtn = root.querySelector('[data-up-btn]');
+    const stage = root.querySelector('[data-tree-stage]');
+    const viewEls = Array.from(root.querySelectorAll('[data-view-id]'));
+    const viewElMap = new Map(viewEls.map((el) => [el.getAttribute('data-view-id'), el]));
+
+    const DEPTH = { L1: 1, L2: 2, L3: 3 };
+    const TRANSITION_CLASSES = [
+      'is-leaving-in',
+      'is-leaving-out',
+      'is-leaving-lateral',
+      'is-entering-in',
+      'is-entering-out',
+      'is-entering-lateral',
+    ];
+
+    let activeViewId = rootViewId;
+    let leaveTimer = 0;
+    let settleTimer = 0;
+
+    function clearTimers() {
+      if (leaveTimer) {
+        window.clearTimeout(leaveTimer);
+        leaveTimer = 0;
+      }
+      if (settleTimer) {
+        window.clearTimeout(settleTimer);
+        settleTimer = 0;
+      }
+    }
+
+    function buildCrumbChain(viewId) {
+      const chain = [];
+      let curr = viewsMeta[viewId];
+      const guard = new Set();
+      while (curr && !guard.has(curr.id)) {
+        guard.add(curr.id);
+        chain.unshift(curr);
+        curr = curr.parentId ? viewsMeta[curr.parentId] : null;
+      }
+      return chain;
+    }
+
+    function renderCrumbs(viewId) {
+      if (!crumbsNav) return;
+      const chain = buildCrumbChain(viewId);
+      const frag = document.createDocumentFragment();
+
+      chain.forEach((item, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'crumb-sep';
+          sep.setAttribute('aria-hidden', 'true');
+          sep.textContent = '/';
+          frag.appendChild(sep);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = idx === chain.length - 1 ? 'crumb-btn is-current' : 'crumb-btn';
+        btn.setAttribute('data-crumb-id', item.id);
+        btn.textContent = item.label;
+        btn.addEventListener('click', () => {
+          if (item.id !== activeViewId) navigateTo(item.id);
+        });
+        frag.appendChild(btn);
+      });
+
+      crumbsNav.replaceChildren(frag);
+    }
+
+    function navigateTo(viewId) {
+      const nextMeta = viewsMeta[viewId];
+      const nextEl = viewElMap.get(viewId);
+      if (!nextMeta || !nextEl || viewId === activeViewId) return;
+
+      const prevId = activeViewId;
+      const prevMeta = viewsMeta[prevId];
+      const prevEl = viewElMap.get(prevId);
+      activeViewId = viewId;
+
+      if (levelBadge) levelBadge.textContent = nextMeta.levelLabel;
+      if (upBtn) {
+        if (nextMeta.parentId) upBtn.removeAttribute('hidden');
+        else upBtn.setAttribute('hidden', '');
+      }
+      renderCrumbs(viewId);
+
+      const reduceMotion =
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      clearTimers();
+      viewEls.forEach((el) => el.classList.remove(...TRANSITION_CLASSES));
+
+      if (reduceMotion || !stage || !prevEl) {
+        viewEls.forEach((el) => {
+          if (el === nextEl) el.removeAttribute('hidden');
+          else el.setAttribute('hidden', '');
+        });
+        if (stage) stage.style.height = '';
+        return;
+      }
+
+      const fromDepth = DEPTH[prevMeta?.level] || 1;
+      const toDepth = DEPTH[nextMeta.level] || 1;
+      const dir = toDepth > fromDepth ? 'in' : toDepth < fromDepth ? 'out' : 'lateral';
+
+      const startH = stage.offsetHeight;
+      stage.style.height = `${startH}px`;
+      prevEl.classList.add(`is-leaving-${dir}`);
+
+      leaveTimer = window.setTimeout(() => {
+        viewEls.forEach((el) => {
+          el.classList.remove(...TRANSITION_CLASSES);
+          if (el === nextEl) el.removeAttribute('hidden');
+          else el.setAttribute('hidden', '');
+        });
+
+        const endH = nextEl.scrollHeight;
+        nextEl.classList.add(`is-entering-${dir}`);
+
+        requestAnimationFrame(() => {
+          stage.style.height = `${endH}px`;
+        });
+
+        settleTimer = window.setTimeout(() => {
+          nextEl.classList.remove(...TRANSITION_CLASSES);
+          stage.style.height = '';
+        }, 250);
+      }, 135);
+    }
+
+    upBtn?.addEventListener('click', () => {
+      const curr = viewsMeta[activeViewId];
+      if (curr?.parentId) navigateTo(curr.parentId);
+    });
+
+    root.querySelectorAll('[data-back-parent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-back-parent');
+        if (target) navigateTo(target);
+      });
+    });
+
+    viewEls.forEach((viewEl) => {
+      if (viewEl.getAttribute('data-view-kind') !== 'diagram') return;
+      const viewId = viewEl.getAttribute('data-view-id');
+      const meta = viewsMeta[viewId];
+      const drillMap = meta?.drillMap || {};
+
+      viewEl.querySelectorAll('[data-d2-id]').forEach((g) => {
+        const d2Id = g.getAttribute('data-d2-id');
+        if (d2Id && drillMap[d2Id]) {
+          g.classList.add('is-drillable');
+        }
+      });
+
+      const canvas = viewEl.querySelector('[data-d2-canvas]');
+      if (!canvas) return;
+
+      canvas.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        let el = target.closest('[data-d2-id]');
+        while (el && canvas.contains(el)) {
+          const d2Id = el.getAttribute('data-d2-id');
+          if (d2Id && drillMap[d2Id]) {
+            navigateTo(drillMap[d2Id]);
+            return;
+          }
+          el = el.parentElement ? el.parentElement.closest('[data-d2-id]') : null;
+        }
+      });
+    });
+
+    renderCrumbs(rootViewId);
+  });
+</script>
+
+<style>
+  .arch-tree {
+    background: var(--bg-page);
+  }
+
+  .tree-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+
+  .tree-crumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tree-crumbs :global(.crumb-btn) {
+    appearance: none;
+    background: transparent;
+    border: none;
+    padding: 2px 0;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    transition: color 0.14s ease;
+    animation: crumbIn 0.18s ease-out;
+  }
+
+  .tree-crumbs :global(.crumb-btn:hover) {
+    color: var(--ink-primary);
+  }
+
+  .tree-crumbs :global(.crumb-btn.is-current) {
+    color: var(--ink-primary);
+    cursor: default;
+  }
+
+  .tree-crumbs :global(.crumb-sep) {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.22);
+    animation: crumbIn 0.18s ease-out;
+  }
+
+  @keyframes crumbIn {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .tree-top-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .level-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .up-btn {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+    transition: border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .up-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--ink-primary);
+  }
+
+  /* 舞台高度平滑过渡 */
+  .tree-stage {
+    position: relative;
+    overflow: hidden;
+    transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tree-view {
+    margin: 0;
+    transform-origin: center center;
+  }
+
+  .tree-view.is-leaving-in {
+    animation: leaveIn 0.14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .tree-view.is-leaving-out {
+    animation: leaveOut 0.14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .tree-view.is-leaving-lateral {
+    animation: leaveLat 0.14s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .tree-view.is-entering-in {
+    animation: enterIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .tree-view.is-entering-out {
+    animation: enterOut 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .tree-view.is-entering-lateral {
+    animation: enterLat 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes leaveIn {
+    to {
+      opacity: 0;
+      transform: scale(1.02);
+    }
+  }
+  @keyframes enterIn {
+    from {
+      opacity: 0;
+      transform: scale(0.972) translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+  @keyframes leaveOut {
+    to {
+      opacity: 0;
+      transform: scale(0.978);
+    }
+  }
+  @keyframes enterOut {
+    from {
+      opacity: 0;
+      transform: scale(1.024) translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+  @keyframes leaveLat {
+    to {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
+  @keyframes enterLat {
+    from {
+      opacity: 0;
+      transform: translateX(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tree-stage {
+      transition: none;
+    }
+    .tree-view,
+    .tree-crumbs :global(.crumb-btn),
+    .tree-crumbs :global(.crumb-sep) {
+      animation: none !important;
+    }
+  }
+
+  .d2-canvas {
+    border: 1px solid var(--border);
+    background: var(--bg-page);
+    padding: 14px 16px;
+    overflow-x: auto;
+  }
+
+  .d2-canvas :global(svg) {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(74vh, 700px);
+    margin: 0 auto;
+  }
+
+  .d2-canvas :global([data-d2-id].is-drillable) {
+    cursor: pointer;
+  }
+
+  .d2-canvas :global([data-d2-id].is-drillable:hover > .shape > :is(rect, path, polygon, ellipse)) {
+    stroke: #ededed !important;
+    stroke-width: 1.8 !important;
+  }
+
+  .d2-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-top: none;
+    background: var(--bg-surface);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-sep {
+    opacity: 0.35;
+  }
+
+  /* L3 源码文件表 */
+  .files-box {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+  }
+
+  .files-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .files-title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .files-summary {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+  }
+
+  .files-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .files-table {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .files-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 0.9fr) minmax(200px, 1.1fr) minmax(220px, 1.3fr);
+    gap: 14px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.55;
+    align-items: baseline;
+  }
+
+  .files-row:last-child {
+    border-bottom: none;
+  }
+
+  .files-row-head {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+    padding-top: 9px;
+    padding-bottom: 9px;
+    background: var(--bg-page);
+  }
+
+  .file-path {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-primary);
+  }
+
+  .file-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-primary);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+  }
+
+  .file-link:hover {
+    border-bottom-color: var(--ink-primary);
+  }
+
+  .file-role {
+    color: var(--ink-secondary);
+  }
+
+  .file-highlight {
+    color: var(--ink-muted);
+  }
+
+  .tree-foot {
+    margin-top: 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+
+  .raw-link,
+  .raw-link-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .raw-link:hover,
+  .raw-link-btn:hover {
+    color: var(--ink-primary);
+    border-bottom-color: var(--ink-primary);
+  }
+
+  @media (max-width: 780px) {
+    .files-row-head {
+      display: none;
+    }
+
+    .files-row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+      padding: 14px 16px;
+    }
+
+    .d2-canvas {
+      padding: 12px;
+    }
+  }
+</style>

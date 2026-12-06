@@ -1,0 +1,56 @@
+---
+import type { ArchTreeData } from '../lib/types';
+import D2DiagramSlot from './D2DiagramSlot.astro';
+
+/**
+ * 项目视觉展示插槽（第 4 层）
+ * 渲染优先级：三层嵌套 D2 架构导航 -> 项目截图（cover）-> 极简数据流文字。
+ */
+interface Props {
+  title: string;
+  architecture: string;
+  cover?: string;
+  archTree?: ArchTreeData | null;
+}
+
+const { title, architecture, cover, archTree } = Astro.props;
+---
+
+{
+  archTree ? (
+    <D2DiagramSlot tree={archTree} />
+  ) : cover ? (
+    <div class="media-frame">
+      <img src={cover} alt={`${title} 界面预览`} class="media-cover" loading="lazy" />
+    </div>
+  ) : (
+    <div class="media-flow">
+      <code>{architecture}</code>
+    </div>
+  )
+}
+
+<style>
+  .media-frame {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+  }
+
+  .media-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .media-flow {
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+  }
+
+  .media-flow code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+  }
+</style>

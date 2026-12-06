@@ -1,0 +1,135 @@
+# layout: tala
+direction: right
+
+classes: {
+  container_box: {
+    style: {
+      fill: "#060606"
+      stroke: "#383838"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 28
+      border-radius: 0
+    }
+  }
+  node_box: {
+    style: {
+      fill: "#111111"
+      stroke: "#555555"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 28
+      border-radius: 0
+    }
+  }
+  main_edge: {
+    style: {
+      stroke: "#888888"
+      stroke-width: 2
+      font-color: "#d4d4d4"
+      font-size: 22
+    }
+  }
+  async_edge: {
+    style: {
+      stroke: "#a1a1a1"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#a1a1a1"
+      font-size: 22
+    }
+  }
+  failover_edge: {
+    style: {
+      stroke: "#f5a623"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#f5a623"
+      font-size: 22
+    }
+  }
+}
+
+wearable: 穿戴与体脂 {
+  class: container_box
+  direction: down
+  band: 小米手环 { class: node_box }
+  scale: 体脂秤 { class: node_box }
+}
+
+micloud: 小米云 {
+  class: node_box
+  icon: @icons/xiaomi.svg
+}
+
+phone: 手机 {
+  class: container_box
+  direction: down
+  macros: MacroDroid 宏 { class: node_box }
+  diet: 饮食拍照 { class: node_box }
+}
+
+pc: 电脑 {
+  class: container_box
+  direction: down
+  aw: ActivityWatch { class: node_box }
+  outbox: aw_outbox.db {
+    class: node_box
+    shape: cylinder
+  }
+  mirror: steward.db {
+    class: node_box
+    shape: cylinder
+  }
+}
+
+cloud: 云端中枢 {
+  class: container_box
+  direction: right
+  scf: 腾讯 SCF {
+    class: node_box
+    icon: @icons/tencentcloud.svg
+  }
+  worker: CF Worker {
+    class: node_box
+    icon: @icons/cloudflareworkers.svg
+  }
+  kv: KV 缓冲队列 {
+    class: node_box
+    shape: queue
+  }
+  d1: Cloudflare D1 {
+    class: node_box
+    shape: cylinder
+    icon: @icons/cloudflare.svg
+  }
+  cos: COS 静态层 {
+    class: node_box
+    shape: cylinder
+  }
+}
+
+pwa: PWA 看板 { class: node_box }
+
+wearable.band -> micloud: 生命体征 { class: main_edge }
+wearable.scale -> micloud: 体重体脂 { class: main_edge }
+micloud -> cloud.scf { class: main_edge }
+
+phone.macros -> cloud.scf: "屏幕使用、位置" { class: main_edge }
+phone.diet -> cloud.scf: 食物原图 { class: main_edge }
+
+pc.aw -> pc.outbox: 清洗入队 { class: main_edge }
+pc.outbox -> cloud.worker: 电脑屏幕使用 { class: main_edge }
+pc.outbox -> cloud.scf: 免代理降级 { class: failover_edge }
+pc.outbox -> cloud.d1: 容灾降级直写 { class: failover_edge }
+
+cloud.scf -> cloud.worker: 饮食透传 { class: main_edge }
+cloud.worker -> cloud.kv: 撞额度暂存 { class: failover_edge }
+cloud.kv -> cloud.d1: 错峰回写 { class: failover_edge }
+cloud.worker -> cloud.d1: 写入聚合 { class: main_edge }
+cloud.scf -> cloud.d1: REST 直查写入 { class: main_edge }
+cloud.d1 -> pc.mirror: api=pull 回传 { class: async_edge }
+cloud.d1 -> cloud.cos: 静态预计算 { class: main_edge }
+
+cloud.scf -> pwa: 免代理查询 { class: async_edge }
+cloud.cos -> pwa: 静态加速 { class: main_edge }

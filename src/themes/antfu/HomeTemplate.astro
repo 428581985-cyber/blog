@@ -1,0 +1,388 @@
+---
+import type { NoteItem, Profile, ProjectItem } from '../../lib/types';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  profile: Profile;
+  featuredProjects: ProjectItem[];
+  labProjects: ProjectItem[];
+  recentNotes?: NoteItem[];
+  notesCount?: number;
+}
+
+const {
+  profile,
+  featuredProjects,
+  labProjects,
+  recentNotes = [],
+  notesCount = 0,
+} = Astro.props;
+---
+
+<BaseLayout profile={profile} notesCount={notesCount}>
+  <div class="hero-wrap">
+    <slot name="hero-visual" />
+
+    <div class="content-col">
+      <!-- 个人简介 -->
+      <section class="intro">
+        <h1 class="intro-title">
+          {profile.name}
+          {profile.englishName && <span class="intro-en">{profile.englishName}</span>}
+        </h1>
+
+        <p class="intro-lead">{profile.tagline}。</p>
+        <p class="intro-bio">{profile.bio}</p>
+
+        {
+          profile.links.length > 0 && (
+            <p class="intro-links">
+              <span class="links-prefix">Find me at</span>
+              {profile.links.map((link, idx) => (
+                <>
+                  {idx > 0 && <span class="link-sep">/</span>}
+                  <a
+                    href={link.url}
+                    class="prose-link"
+                    target={link.url.startsWith('http') ? '_blank' : undefined}
+                    rel={link.url.startsWith('http') ? 'noreferrer' : undefined}
+                  >
+                    {link.label}
+                  </a>
+                </>
+              ))}
+            </p>
+          )
+        }
+      </section>
+
+      <!-- 实时状态插槽（未接入时隐身） -->
+      <slot name="live-status" />
+
+      <!-- 作品目录（无边框牢笼，靠留白与悬停微亮建立秩序） -->
+      <section id="projects" class="catalog">
+        <h2 class="catalog-heading">作品</h2>
+
+        <div class="catalog-grid">
+          {
+            featuredProjects.map((project, idx) => (
+              <a href={`/projects/${project.id}`} class="catalog-item">
+                <div class="item-icon" aria-hidden="true">
+                  {idx === 0 && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="4" y="4" width="16" height="16" />
+                      <line x1="4" y1="10" x2="20" y2="10" />
+                      <line x1="11" y1="10" x2="11" y2="20" />
+                    </svg>
+                  )}
+                  {idx === 1 && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="3" y="6" width="18" height="12" />
+                      <line x1="7" y1="10" x2="9" y2="10" />
+                      <line x1="11" y1="10" x2="13" y2="10" />
+                      <line x1="15" y1="10" x2="17" y2="10" />
+                      <line x1="8" y1="14" x2="16" y2="14" />
+                    </svg>
+                  )}
+                  {idx >= 2 && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="4" y="5" width="16" height="14" />
+                      <line x1="8" y1="10" x2="16" y2="10" />
+                      <line x1="8" y1="14" x2="13" y2="14" />
+                    </svg>
+                  )}
+                </div>
+
+                <div class="item-body">
+                  <div class="item-title-row">
+                    <span class="item-title">{project.title}</span>
+                    {project.status === 'stable' && <span class="item-meta">Stable</span>}
+                  </div>
+                  <p class="item-desc">{project.subtitle}</p>
+                </div>
+              </a>
+            ))
+          }
+        </div>
+      </section>
+
+      <!-- 近期文章（仅当存在文章时显示） -->
+      {
+        recentNotes.length > 0 && (
+          <section id="notes" class="catalog">
+            <div class="catalog-header">
+              <h2 class="catalog-heading">文章</h2>
+              <a href="/notes" class="catalog-more">
+                全部 →
+              </a>
+            </div>
+
+            <div class="notes-list">
+              {recentNotes.map((note) => (
+                <a href={`/notes/${note.id}`} class="note-row">
+                  <span class="note-title">{note.title}</span>
+                  <span class="note-meta">
+                    {note.topic && <span class="note-topic">{note.topic}</span>}
+                    <span class="note-date">{note.date}</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      <!-- 正在构思 -->
+      {
+        labProjects.length > 0 && (
+          <section id="lab" class="catalog">
+            <h2 class="catalog-heading">正在构思</h2>
+
+            <div class="catalog-grid">
+              {labProjects.map((project) => (
+                <a href={`/projects/${project.id}`} class="catalog-item">
+                  <div class="item-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <rect x="5" y="4" width="14" height="16" />
+                      <line x1="9" y1="9" x2="15" y2="9" />
+                      <line x1="9" y1="13" x2="15" y2="13" />
+                    </svg>
+                  </div>
+
+                  <div class="item-body">
+                    <div class="item-title-row">
+                      <span class="item-title">{project.title}</span>
+                      <span class="item-meta">Planning</span>
+                    </div>
+                    <p class="item-desc">{project.subtitle}</p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .hero-wrap {
+    position: relative;
+  }
+
+  .intro {
+    padding-top: 56px;
+    padding-bottom: 24px;
+  }
+
+  .intro-title {
+    margin: 0 0 24px;
+    font-size: clamp(32px, 5vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  .intro-en {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    letter-spacing: 0;
+  }
+
+  .intro-lead {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: var(--ink-primary);
+  }
+
+  .intro-bio {
+    margin: 0 0 20px;
+    font-size: 15.5px;
+    color: var(--ink-secondary);
+    line-height: 1.75;
+  }
+
+  .intro-links {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-muted);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .links-prefix {
+    margin-right: 2px;
+  }
+
+  .link-sep {
+    color: rgba(255, 255, 255, 0.2);
+  }
+
+  .catalog {
+    margin-top: 52px;
+  }
+
+  .catalog-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .catalog-heading {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .catalog-header .catalog-heading {
+    margin-bottom: 0;
+  }
+
+  .catalog-more {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    transition: color 0.16s ease;
+  }
+
+  .catalog-more:hover {
+    color: var(--ink-primary);
+  }
+
+  .notes-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0 -14px;
+  }
+
+  .note-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+    transition: background-color 0.16s ease;
+  }
+
+  .note-row:hover {
+    background-color: var(--bg-hover);
+  }
+
+  .note-title {
+    font-size: 15.5px;
+    color: var(--ink-secondary);
+    transition: color 0.16s ease;
+  }
+
+  .note-row:hover .note-title {
+    color: var(--ink-primary);
+  }
+
+  .note-meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .note-topic {
+    color: var(--ink-muted);
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    margin: 0 -14px;
+  }
+
+  .catalog-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px;
+    transition: background-color 0.16s ease;
+  }
+
+  .catalog-item:hover {
+    background-color: var(--bg-hover);
+  }
+
+  .item-icon {
+    width: 24px;
+    height: 24px;
+    margin-top: 2px;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+    transition: color 0.16s ease;
+  }
+
+  .catalog-item:hover .item-icon {
+    color: var(--ink-primary);
+  }
+
+  .item-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .item-body {
+    min-width: 0;
+  }
+
+  .item-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+
+  .item-title {
+    font-size: 15.5px;
+    font-weight: 500;
+    color: var(--ink-primary);
+  }
+
+  .item-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .item-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    line-height: 1.55;
+    transition: color 0.16s ease;
+  }
+
+  .catalog-item:hover .item-desc {
+    color: var(--ink-secondary);
+  }
+
+  @media (max-width: 640px) {
+    .intro {
+      padding-top: 36px;
+    }
+
+    .catalog-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

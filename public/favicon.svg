@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" fill="#000000" />
+  <rect x="1.5" y="1.5" width="61" height="61" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.5" />
+  <!-- 极简直角“禾玉米”几何内核符号 -->
+  <path d="M32 14L44 26L32 38L20 26L32 14Z" fill="#ededed" fill-opacity="0.12" stroke="#ededed" stroke-width="2" />
+  <path d="M32 26L44 38L32 50L20 38L32 26Z" stroke="#a1a1a1" stroke-width="1.8" />
+  <rect x="29.5" y="29.5" width="5" height="5" fill="#ededed" />
+</svg>

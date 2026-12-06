@@ -1,0 +1,109 @@
+# layout: tala
+direction: right
+
+classes: {
+  focus_box: {
+    style: {
+      fill: "#070707"
+      stroke: "#484848"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 22
+      border-radius: 0
+    }
+  }
+  ext_box: {
+    style: {
+      fill: "#030303"
+      stroke: "#2d2d2d"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#888888"
+      font-size: 20
+      border-radius: 0
+    }
+  }
+  node_box: {
+    style: {
+      fill: "#111111"
+      stroke: "#555555"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 24
+      border-radius: 0
+    }
+  }
+  ext_node: {
+    style: {
+      fill: "#0a0a0a"
+      stroke: "#363636"
+      stroke-width: 1
+      font-color: "#a1a1a1"
+      font-size: 22
+      border-radius: 0
+    }
+  }
+  main_edge: {
+    style: {
+      stroke: "#888888"
+      stroke-width: 2
+      font-color: "#d4d4d4"
+      font-size: 18
+    }
+  }
+  async_edge: {
+    style: {
+      stroke: "#a1a1a1"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#a1a1a1"
+      font-size: 18
+    }
+  }
+}
+
+phone: 手机 {
+  class: focus_box
+  diet_tile: 饮食拍照 { class: node_box }
+  last_diet: last_diet.json {
+    class: node_box
+    shape: page
+  }
+  app_macro: 应用开关宏 { class: node_box }
+  loc_macro: 位置宏 { class: node_box }
+  pending: pending.txt {
+    class: node_box
+    shape: page
+  }
+  resend: 补发宏 { class: node_box }
+}
+
+cloud_ext: 云端处理 {
+  class: ext_box
+  scf: 腾讯 SCF {
+    class: ext_node
+    icon: @icons/tencentcloud.svg
+  }
+  vision_api: "分块与\n实况剥离" { class: ext_node }
+  gemini: Gemini Vision {
+    class: ext_node
+    icon: @icons/gemini.svg
+  }
+  d1: Cloudflare D1 {
+    class: ext_node
+    shape: cylinder
+    icon: @icons/cloudflare.svg
+  }
+}
+
+phone.diet_tile -> cloud_ext.scf: "大实况\n图片" { class: main_edge }
+cloud_ext.scf -> cloud_ext.vision_api: 透传中转 { class: main_edge }
+cloud_ext.vision_api -> cloud_ext.gemini: 食物图片 { class: main_edge }
+phone.last_diet <- cloud_ext.gemini: 饮食反馈 { class: async_edge }
+cloud_ext.gemini -> cloud_ext.d1: 饮食数据 { class: main_edge }
+
+phone.app_macro -> phone.pending: 应用使用 { class: main_edge }
+phone.loc_macro -> phone.pending: 位置 { class: main_edge }
+phone.pending -> phone.resend: 网络通畅 { class: main_edge }
+phone.resend -> cloud_ext.scf: 批量补发 { class: main_edge }
+cloud_ext.scf -> cloud_ext.d1: 写入事件 { class: main_edge }

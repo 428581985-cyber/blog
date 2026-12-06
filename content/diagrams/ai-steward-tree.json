@@ -1,0 +1,629 @@
+{
+  "id": "ai-steward",
+  "rootViewId": "l1",
+  "repoBaseUrl": "",
+  "views": {
+    "l1": {
+      "id": "l1",
+      "kind": "diagram",
+      "level": "L1",
+      "label": "ai-steward",
+      "title": "系统全景",
+      "parentId": null,
+      "svgPath": "/diagrams/ai-steward-l1.svg",
+      "caption": "点击大框进入 L2 子系统架构，或直接点击框内任意组件直达 L3 源码清单。",
+      "drillMap": {
+        "pc": "l2-pc",
+        "phone": "l2-phone",
+        "wearable": "l3-wearable",
+        "cloud": "l2-cloud",
+        "pwa": "l2-pwa",
+        "pc.aw": "l3-pc-etl",
+        "pc.outbox": "l3-pc-outbox",
+        "pc.mirror": "l3-pc-mirror",
+        "phone.macros": "l3-phone-macro",
+        "phone.diet": "l3-phone-vision",
+        "wearable.band": "l3-wearable",
+        "wearable.scale": "l3-wearable",
+        "micloud": "l3-wearable",
+        "cloud.worker": "l3-cloud-worker",
+        "cloud.scf": "l3-cloud-scf",
+        "cloud.kv": "l3-cloud-storage",
+        "cloud.d1": "l3-cloud-storage",
+        "cloud.cos": "l3-cloud-cos"
+      }
+    },
+    "l2-pc": {
+      "id": "l2-pc",
+      "kind": "diagram",
+      "level": "L2",
+      "label": "电脑端",
+      "title": "电脑端采集与双库闭环",
+      "parentId": "l1",
+      "svgPath": "/diagrams/ai-steward-l2-pc.svg",
+      "caption": "实线框为主域电脑端，虚线框为相连云端；点击任意节点查看源码文件。",
+      "drillMap": {
+        "pc.aw": "l3-pc-etl",
+        "pc.etl": "l3-pc-etl",
+        "pc.outbox": "l3-pc-outbox",
+        "pc.mirror": "l3-pc-mirror",
+        "cloud_ext": "l2-cloud",
+        "cloud_ext.worker": "l3-cloud-worker",
+        "cloud_ext.scf": "l3-cloud-scf",
+        "cloud_ext.d1": "l3-cloud-storage"
+      }
+    },
+    "l2-phone": {
+      "id": "l2-phone",
+      "kind": "diagram",
+      "level": "L2",
+      "label": "手机端",
+      "title": "手机 MacroDroid 宏与饮食视觉",
+      "parentId": "l1",
+      "svgPath": "/diagrams/ai-steward-l2-phone.svg",
+      "caption": "实线框为主域手机端，虚线框为云端视觉处理；点击任意节点查看源码文件。",
+      "drillMap": {
+        "phone.app_macro": "l3-phone-macro",
+        "phone.loc_macro": "l3-phone-macro",
+        "phone.pending": "l3-phone-macro",
+        "phone.resend": "l3-phone-macro",
+        "phone.diet_tile": "l3-phone-vision",
+        "phone.last_diet": "l3-phone-vision",
+        "cloud_ext": "l2-cloud",
+        "cloud_ext.vision_api": "l3-phone-vision",
+        "cloud_ext.gemini": "l3-phone-vision",
+        "cloud_ext.scf": "l3-cloud-scf",
+        "cloud_ext.d1": "l3-cloud-storage"
+      }
+    },
+    "l2-cloud": {
+      "id": "l2-cloud",
+      "kind": "diagram",
+      "level": "L2",
+      "label": "云端中枢",
+      "title": "云端中枢与三级容灾",
+      "parentId": "l1",
+      "svgPath": "/diagrams/ai-steward-l2-cloud.svg",
+      "caption": "实线框为主域云端中枢，虚线框为上下游；琥珀虚线为容灾降级路径。",
+      "drillMap": {
+        "clients_ext.pc_in": "l2-pc",
+        "clients_ext.phone_in": "l2-phone",
+        "clients_ext.wear_in": "l3-wearable",
+        "cloud.worker": "l3-cloud-worker",
+        "cloud.scf": "l3-cloud-scf",
+        "cloud.d1": "l3-cloud-storage",
+        "cloud.kv": "l3-cloud-storage",
+        "cloud.cos": "l3-cloud-cos",
+        "pwa_ext": "l2-pwa",
+        "pwa_ext.pwa_out": "l2-pwa"
+      }
+    },
+    "l2-pwa": {
+      "id": "l2-pwa",
+      "kind": "diagram",
+      "level": "L2",
+      "label": "PWA 看板",
+      "title": "PWA 前端、构建与四端门禁",
+      "parentId": "l1",
+      "svgPath": "/diagrams/ai-steward-l2-pwa.svg",
+      "caption": "实线框为主域前端与门禁，虚线框为上游云端数据源；点击任意节点查看源码。",
+      "drillMap": {
+        "cloud_ext": "l2-cloud",
+        "cloud_ext.cos_in": "l3-cloud-cos",
+        "cloud_ext.scf_in": "l3-cloud-scf",
+        "pwa.src_ui": "l3-pwa-src",
+        "pwa.mock": "l3-pwa-src",
+        "pwa.builder": "l3-pwa-build",
+        "pwa.tests": "l3-pwa-tests",
+        "pwa.deploy": "l3-pwa-deploy"
+      }
+    },
+    "l3-pc-etl": {
+      "id": "l3-pc-etl",
+      "kind": "files",
+      "level": "L3",
+      "label": "ETL 与本地算法",
+      "title": "电脑端采集清洗与算法唯一源",
+      "parentId": "l2-pc",
+      "summary": "负责把 ActivityWatch 窗口流清洗为标准事件行，并提供本地与 SCF 复用的唯一算法实现。",
+      "files": [
+        {
+          "path": "scripts/etl.py",
+          "role": "ActivityWatch 窗口事件清洗、锁屏/系统噪音过滤与分段",
+          "highlight": "统一收口坐标与时间解析，杜绝格式变动导致静默丢数"
+        },
+        {
+          "path": "scripts/local_api.py",
+          "role": "本地看板 API 与聚合计算引擎",
+          "highlight": "同时作为腾讯云 SCF 的唯一算法源，消除两套重复逻辑"
+        },
+        {
+          "path": "report/generate.py",
+          "role": "从本地库拼装每日汇总数据与上下文",
+          "highlight": "与云端统一口径，支持离线复盘"
+        },
+        {
+          "path": "report/util.py",
+          "role": "时长格式化、窗口标题裁剪与 AW 查询拉平工具",
+          "highlight": "纯函数工具集，方便单测覆盖"
+        }
+      ]
+    },
+    "l3-pc-outbox": {
+      "id": "l3-pc-outbox",
+      "kind": "files",
+      "level": "L3",
+      "label": "aw_outbox.db",
+      "title": "只出不进离线待传队列",
+      "parentId": "l2-pc",
+      "summary": "本地缓冲队列：采到就入队、推上云端确认后才标记出队，14 天后自动清理。",
+      "files": [
+        {
+          "path": "scripts/aw_outbox.py",
+          "role": "管理 aw_outbox.db 待传队列状态与积压清理",
+          "highlight": "抗电脑休眠、校园网断网与代理抖动，绝不丢失本地记录"
+        },
+        {
+          "path": "aw_outbox.db",
+          "role": "SQLite 离线队列库（只出不进）",
+          "highlight": "与云端镜像库 steward.db 职责完全相反，彻底解耦读写"
+        }
+      ]
+    },
+    "l3-pc-sync": {
+      "id": "l3-pc-sync",
+      "kind": "files",
+      "level": "L3",
+      "label": "多级同步与直写",
+      "title": "多云三级推送与退避重试",
+      "parentId": "l2-pc",
+      "summary": "负责把本地队列按增量游标推上云端，并在中转失效时自动降级到第三级直写。",
+      "files": [
+        {
+          "path": "scripts/cloud_up.py",
+          "role": "同步总调度入口（--loop / 增量游标 / 刷静态层）",
+          "highlight": "代理端口自动探活 pick_proxy()，避免过期环境变量导致全灭"
+        },
+        {
+          "path": "cloud/sync.py",
+          "role": "写预算账本、wprobe 探针与 KV 补写原语",
+          "highlight": "严格区分网络故障与 D1 写额度撞墙，撞额度不盲目重试"
+        },
+        {
+          "path": "cloud/direct.py",
+          "role": "第三级通道：Cloudflare D1 官方 REST 直写",
+          "highlight": "字面量内联 + 40KB/100 行双重切块，绕开 D1 绑定参数上限"
+        },
+        {
+          "path": "cloud/util.py",
+          "role": "连接层与 5xx 指数退避重试基础设施",
+          "highlight": "4 次尝试（2/4/8s），4xx 立刻放弃；错误强制写回日志"
+        },
+        {
+          "path": "cloud/telemetry.py",
+          "role": "D1 用量遥测上报与缺失索引补建",
+          "highlight": "防止后台静默退化成全表扫描"
+        }
+      ]
+    },
+    "l3-pc-mirror": {
+      "id": "l3-pc-mirror",
+      "kind": "files",
+      "level": "L3",
+      "label": "steward.db",
+      "title": "只进不出云端镜像与体检",
+      "parentId": "l2-pc",
+      "summary": "通过 api=pull 单向从云端 D1 回拉全量历史，作为本地只读镜像、备份与全链路体检底座。",
+      "files": [
+        {
+          "path": "steward.db",
+          "role": "云端 D1 数据的本地只读镜像库（只进不出）",
+          "highlight": "唯一写入源为 api=pull 回拉，保证本地与云端长期一致"
+        },
+        {
+          "path": "report/sync.py",
+          "role": "增量回拉与手环数据补跑协调",
+          "highlight": "按信号新鲜度阈值（30/45/60m）控制退避补跑"
+        },
+        {
+          "path": "report/health.py",
+          "role": "全链路体检（--check）",
+          "highlight": "覆盖数据源、手环同步、宏状态、前端部署与凭据安全"
+        },
+        {
+          "path": "report/quota.py",
+          "role": "Cloudflare D1 与 KV 读写配额 GraphQL 查询",
+          "highlight": "实时监控每日 500 万读配额与 KV 积压"
+        }
+      ]
+    },
+    "l3-pc-watchdog": {
+      "id": "l3-pc-watchdog",
+      "kind": "files",
+      "level": "L3",
+      "label": "Watchdog 看门狗",
+      "title": "无控制台日志心跳自愈",
+      "parentId": "l2-pc",
+      "summary": "开机自启巡检后台同步进程，按日志末条心跳判活并在僵死时自动拉起。",
+      "files": [
+        {
+          "path": "scripts/watchdog.py",
+          "role": "同步看门狗（--status / 自动重启僵死进程）",
+          "highlight": "只信 cloud_sync.log 末条心跳年龄（超 75m 判僵死），不信进程名"
+        },
+        {
+          "path": "StewardWatchdog.vbs",
+          "role": "Windows 开机静默拉起脚本",
+          "highlight": "配合计划任务实现无感后台常驻"
+        },
+        {
+          "path": "daily.cmd",
+          "role": "每日例行维护入口（同步 + 回填 + 体检）",
+          "highlight": "一键完成日常健康巡检"
+        }
+      ]
+    },
+    "l3-phone-macro": {
+      "id": "l3-phone-macro",
+      "kind": "files",
+      "level": "L3",
+      "label": "MacroDroid 宏",
+      "title": "手机应用/足迹宏与改名补发",
+      "parentId": "l2-phone",
+      "summary": "用原子改名锁定堵住上传窗口期丢数，并在云端统一双字段退化解析。",
+      "files": [
+        {
+          "path": "build_optimized_mdr.py",
+          "role": "MacroDroid 宏整库构建与夜间睡眠守护/补发止血脚本",
+          "highlight": "修复空文件无条件 POST、加入 23:00–05:30 睡眠守护状态机与官方 MCP 校验导出"
+        },
+        {
+          "path": "worker_src/08_place_memory.js",
+          "role": "地点聚类、命名与 coordOfRow 坐标解析",
+          "highlight": "title 优先、退化读 key，防宏字段布局突变引发整页空白"
+        },
+        {
+          "path": "worker_src/09_work_segments.js",
+          "role": "手机/电脑应用使用段推导与噪音过滤",
+          "highlight": "多源优先级裁决，避免无活动数据时误覆盖"
+        },
+        {
+          "path": "worker_src/23_routes_write.js",
+          "role": "手机上报与批量导入写入路由",
+          "highlight": "跳过/丢弃记录必须带数量与样例返回，拒绝静默吞错"
+        }
+      ]
+    },
+    "l3-phone-vision": {
+      "id": "l3-phone-vision",
+      "kind": "files",
+      "level": "L3",
+      "label": "饮食视觉管线",
+      "title": "分块传图、实况剥离与 Gemini Vision",
+      "parentId": "l2-phone",
+      "summary": "处理大图分块、安卓实况照片视频剥离、多菜品拆分与异步轮询回传。",
+      "files": [
+        {
+          "path": "worker_src/15_diet_vision.js",
+          "role": "EXIF 解析、实况图视频剥离与 Gemini Vision 识别",
+          "highlight": "stripMotionPhotoVideo() 剥离视频流；25s 预算内遇 503 速切备模"
+        },
+        {
+          "path": "assets/qs_icons/diet_snapshot_tile.svg",
+          "role": "Android 系统快捷磁贴矢量图标",
+          "highlight": "一键拉起饮食拍照，降低记录摩擦"
+        },
+        {
+          "path": "tests/test_diet.py",
+          "role": "分块 EOI 护栏、实况图与饮食流回归测试",
+          "highlight": "放行实况图 MP4 尾段，拦截截断 JPEG"
+        },
+        {
+          "path": "tests/test_dish_split.py",
+          "role": "多道菜品拆分逻辑回归测试",
+          "highlight": "保障复杂餐食热量估算稳定性"
+        }
+      ]
+    },
+    "l3-wearable": {
+      "id": "l3-wearable",
+      "kind": "files",
+      "level": "L3",
+      "label": "手环与体脂秤",
+      "title": "生理信号收敛与动态 BMR 账本",
+      "parentId": "l1",
+      "summary": "同步小米手环 9 Pro 与体脂秤数据，收敛睡眠多重快照并锁定历史热量赤字。",
+      "files": [
+        {
+          "path": "scf/mi_band.py",
+          "role": "手环 6 类生理信号与体脂秤 weight 映射",
+          "highlight": "按入睡起点 bedtime 去重收敛睡眠快照，中文化运动名称"
+        },
+        {
+          "path": "scf/mi_cloud.py",
+          "role": "小米运动健康云端桥接客户端",
+          "highlight": "增量拉取 steps/sleep/heart_rate/spo2/stress/workouts/weight"
+        },
+        {
+          "path": "tests/test_band.py",
+          "role": "手环探针短路与多信号新鲜度门控测试",
+          "highlight": "保障滞后补跑退避逻辑正确"
+        },
+        {
+          "path": "tests/test_metrics.py",
+          "role": "动态 BMR 优先链与历史赤字不可变测试",
+          "highlight": "确保未来体重变化不篡改历史天已结算赤字"
+        },
+        {
+          "path": "tests/test_physical_kcal.py",
+          "role": "运动消耗物理模型回归测试",
+          "highlight": "守住卡路里盈亏计算精度"
+        }
+      ]
+    },
+    "l3-cloud-worker": {
+      "id": "l3-cloud-worker",
+      "kind": "files",
+      "level": "L3",
+      "label": "CF Worker",
+      "title": "25 模块拼接的边缘主网关",
+      "parentId": "l2-cloud",
+      "summary": "由 worker_src/ 下 25 个模块化 JS 文件按字节拼接构建，负责主读写与聚合查询。",
+      "files": [
+        {
+          "path": "worker_src/10_api_day.js",
+          "role": "单日完整聚合接口（时间线/健康/通知）",
+          "highlight": "统一多端事件口径"
+        },
+        {
+          "path": "worker_src/12_places.js",
+          "role": "地点接口与趋势聚合（电脑时长/天气）",
+          "highlight": "按日期形态过滤 meta 状态行"
+        },
+        {
+          "path": "worker_src/17_store.js",
+          "role": "D1 写库层、UPSERT 与 pending 积压搬运",
+          "highlight": "保障幂等入库"
+        },
+        {
+          "path": "worker_src/23_routes_write.js",
+          "role": "写入类 HTTP 路由分发",
+          "highlight": "与查询路由彻底解耦"
+        },
+        {
+          "path": "worker_src/24_routes_query.js",
+          "role": "查询类 HTTP 路由分发",
+          "highlight": "配合缓存头控制回源"
+        }
+      ]
+    },
+    "l3-cloud-scf": {
+      "id": "l3-cloud-scf",
+      "kind": "files",
+      "level": "L3",
+      "label": "腾讯 SCF",
+      "title": "国内免代理中枢与算法单一真源",
+      "parentId": "l2-cloud",
+      "summary": "国内无代理直连 Cloudflare D1/KV，并复用本地同一份算法源零重复逻辑。",
+      "files": [
+        {
+          "path": "scf/scf_receiver.py",
+          "role": "SCF 统一调度、定时聚合与免代理后端代理",
+          "highlight": "劫持 socket.getaddrinfo 注入 Anycast IP 兜底，对抗 DNS 抖动"
+        },
+        {
+          "path": "scf/_calc.py",
+          "role": "将 D1 查询结果灌入内存 SQLite 执行聚合",
+          "highlight": "直接 import scripts/local_api.py，拒绝维护第二份算法"
+        },
+        {
+          "path": "scf/_cos.py",
+          "role": "腾讯云 COS v5 签名与静态读写客户端",
+          "highlight": "无重型 SDK 依赖，冷启动极快"
+        },
+        {
+          "path": "scripts/local_api.py",
+          "role": "本地与 SCF 共享的唯一算法真源",
+          "highlight": "改一处两处同时生效"
+        }
+      ]
+    },
+    "l3-cloud-direct": {
+      "id": "l3-cloud-direct",
+      "kind": "files",
+      "level": "L3",
+      "label": "D1 REST 直写",
+      "title": "第三级极限兜底直写通道",
+      "parentId": "l2-cloud",
+      "summary": "当 Worker 与 SCF 两条自有中转同时失效时，直接走 Cloudflare 企业 API 域名写入 D1。",
+      "files": [
+        {
+          "path": "cloud/direct.py",
+          "role": "D1 REST API 直写实现与自检",
+          "highlight": "字面量内联转义 + 40KB/100 行双重切块，绕开 D1 100 参数上限"
+        },
+        {
+          "path": "cloud/sync.py",
+          "role": "三级降级状态机与预算熔断",
+          "highlight": "撞写额度时绝不走直写，避免无效放大失败次数"
+        },
+        {
+          "path": "tools/flush_backlog.py",
+          "role": "额度恢复后的 KV 积压人工搬运工具",
+          "highlight": "将 pending: 键分批迁移回 D1"
+        }
+      ]
+    },
+    "l3-cloud-storage": {
+      "id": "l3-cloud-storage",
+      "kind": "files",
+      "level": "L3",
+      "label": "D1 与 KV 配额防线",
+      "title": "单事件表 Schema、复合索引与缓存契约",
+      "parentId": "l2-cloud",
+      "summary": "通过复合索引与 L1/KV 分级缓存压平每日 500 万读配额消耗。",
+      "files": [
+        {
+          "path": "worker_src/02_schema.js",
+          "role": "D1 event 单表与复合索引定义",
+          "highlight": "强制 day >= 走 idx_event_day，解决曾日耗 394 万读的全表扫"
+        },
+        {
+          "path": "worker_src/04_cache.js",
+          "role": "L1 内存与 KV 两级缓存层",
+          "highlight": "按日期与口径严格隔离缓存键"
+        },
+        {
+          "path": "tests/test_sync_cache.py",
+          "role": "历史缓存 TTL 与失效键契约测试",
+          "highlight": "防止修改数据后读取到脏缓存"
+        },
+        {
+          "path": "tests/test_schema.py",
+          "role": "强类型 Schema 与适配校验",
+          "highlight": "守住前后端字段白名单一致"
+        }
+      ]
+    },
+    "l3-cloud-cos": {
+      "id": "l3-cloud-cos",
+      "kind": "files",
+      "level": "L3",
+      "label": "COS 静态层",
+      "title": "只读静态 JSON 预计算与国内加速",
+      "parentId": "l2-cloud",
+      "summary": "将只读聚合数据预计算为静态 JSON 推入腾讯云 COS，大幅降低 D1 回源与国内延迟。",
+      "files": [
+        {
+          "path": "cloud/static_layer.py",
+          "role": "每轮同步后自动刷新静态层",
+          "highlight": "严格只放只读数据，用户可改地点/规则不进静态层"
+        },
+        {
+          "path": "scripts/build_static.py",
+          "role": "生成按天静态 JSON 产物",
+          "highlight": "携带 PULL_ERRORS 错误统计，杜绝静默缺数"
+        },
+        {
+          "path": "scripts/deploy_tencent.py",
+          "role": "静态 JSON 上传至腾讯云 COS（按 MD5 ETag 比对）",
+          "highlight": "不退回文件大小比对，避免内容改了时间没变"
+        }
+      ]
+    },
+    "l3-pwa-src": {
+      "id": "l3-pwa-src",
+      "kind": "files",
+      "level": "L3",
+      "label": "前端与 Mock 引擎",
+      "title": "10 模块原生 PWA 前端与脱敏演示数据",
+      "parentId": "l2-pwa",
+      "summary": "零框架重依赖的原生 JS 看板，支持四档自动选路与确定性假数据离线演示。",
+      "files": [
+        {
+          "path": "src/js/02_mock_data.js",
+          "role": "确定性伪随机 30 天假数据生成器",
+          "highlight": "可作为完全脱敏的公开在线演示底座"
+        },
+        {
+          "path": "src/js/03_api.js",
+          "role": "四档自动选路（本地只读 / Worker / SCF / ?base=）",
+          "highlight": "本地预览模式下发请求前双道拦截写操作"
+        },
+        {
+          "path": "src/js/05_timeline_core.js",
+          "role": "手机与电脑双设备时间轴视觉编码",
+          "highlight": "宽屏左右分栏，窄屏叠放自动切换描边色与重叠透明度"
+        },
+        {
+          "path": "src/js/08_gestures.js",
+          "role": "趋势图 SVG 命中区直接绑定跟手刮图",
+          "highlight": "不盖独立透明层抢事件，移动端跟手丝滑"
+        },
+        {
+          "path": "src/css/style.css",
+          "role": "零 Emoji 暗色瑞士排版样式表",
+          "highlight": "等宽对齐数字与高对比度暗色层级"
+        }
+      ]
+    },
+    "l3-pwa-build": {
+      "id": "l3-pwa-build",
+      "kind": "files",
+      "level": "L3",
+      "label": "构建与静态检查",
+      "title": "单一真源编译与代码索引指纹",
+      "parentId": "l2-pwa",
+      "summary": "从 src/ 与 worker_src/ 唯一源码编译产物体，并在构建前执行边界与指纹检查。",
+      "files": [
+        {
+          "path": "scripts/build.py",
+          "role": "编译组装 dashboard.html 与 worker.js",
+          "highlight": "自动注入版本指纹，执行 build --check 告警索引漂移"
+        },
+        {
+          "path": "scripts/lint_worker.py",
+          "role": "25 个 Worker 模块拼接边界静态检查",
+          "highlight": "拦截重复声明、非法模块语句与未声明标识符"
+        },
+        {
+          "path": "scripts/gen_index.py",
+          "role": "自动生成 64 个源码文件的 CODE_INDEX 索引",
+          "highlight": "生成源码指纹，让开发者与 AI 秒定位符号"
+        }
+      ]
+    },
+    "l3-pwa-tests": {
+      "id": "l3-pwa-tests",
+      "kind": "files",
+      "level": "L3",
+      "label": "16 套回归测试",
+      "title": "数据契约、物理模型与前端数学断言",
+      "parentId": "l2-pwa",
+      "summary": "覆盖前后端全链路的自动化回归套件，坚持「先故障注入报红，再算检查有效」。",
+      "files": [
+        {
+          "path": "tests/test_data.py",
+          "role": "事件、坐标、睡眠收敛与时间戳契约测试",
+          "highlight": "守住最底层数据表形态"
+        },
+        {
+          "path": "tests/test_ui.py",
+          "role": "前端交互数学断言（光标缩放、IDB 补丁、粘性日期条）",
+          "highlight": "不靠肉眼看图猜对齐"
+        },
+        {
+          "path": "tests/test_policy.py",
+          "role": "全局策略回归（零 Emoji、单一真源与版本注入）",
+          "highlight": "把设计规范写成自动化红线"
+        }
+      ]
+    },
+    "l3-pwa-deploy": {
+      "id": "l3-pwa-deploy",
+      "kind": "files",
+      "level": "L3",
+      "label": "四端发布校验",
+      "title": "多平台一键发布与哈希一致性门禁",
+      "parentId": "l2-pwa",
+      "summary": "发布至 Pages、Workers 与 COS 后，强制拉取线上真实内容核对四端指纹一致。",
+      "files": [
+        {
+          "path": "deploy.cmd",
+          "role": "一键构建、多云发布与终态核验入口",
+          "highlight": "最后一步自动运行指纹校验"
+        },
+        {
+          "path": "scripts/verify_deploy.py",
+          "role": "本地 / site / workers / pages 四端哈希强校验",
+          "highlight": "彻底杜绝“日志打勾但线上仍是旧版”的静默事故"
+        },
+        {
+          "path": "cloud/deploy_page.py",
+          "role": "看板多出口发布（Pages / Worker KV / COS）",
+          "highlight": "绕开云存储默认域名强制下载限制"
+        }
+      ]
+    }
+  }
+}

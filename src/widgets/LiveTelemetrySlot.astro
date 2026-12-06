@@ -1,0 +1,91 @@
+---
+import type { LiveTelemetry } from '../lib/types';
+
+/**
+ * 实时状态插槽（Geist 零圆角贴边状态条）
+ * 当 telemetry 为 null 时完全隐身；接入腾讯云函数后自动呈现。
+ */
+interface Props {
+  telemetry: LiveTelemetry | null;
+}
+
+const { telemetry } = Astro.props;
+---
+
+{
+  telemetry && (
+    <aside class="telemetry-strip" aria-label={telemetry.label}>
+      <div class="telemetry-head">
+        <span class="telemetry-sq" aria-hidden="true" />
+        <span class="telemetry-label">{telemetry.label}</span>
+        <span class="telemetry-time">{telemetry.updatedAt}</span>
+      </div>
+      <div class="telemetry-metrics">
+        {telemetry.metrics.map((m) => (
+          <div class="telemetry-item">
+            <span class="metric-name">{m.name}</span>
+            <span class="metric-value">{m.value}</span>
+          </div>
+        ))}
+      </div>
+    </aside>
+  )
+}
+
+<style>
+  .telemetry-strip {
+    padding: 12px 28px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .telemetry-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .telemetry-sq {
+    width: 6px;
+    height: 6px;
+    background: var(--semantic-green);
+  }
+
+  .telemetry-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .telemetry-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .telemetry-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .metric-name {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .metric-value {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

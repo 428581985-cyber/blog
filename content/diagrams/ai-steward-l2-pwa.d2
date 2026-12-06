@@ -1,0 +1,91 @@
+# layout: elk
+direction: right
+
+classes: {
+  focus_box: {
+    style: {
+      fill: "#070707"
+      stroke: "#484848"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 22
+      border-radius: 0
+    }
+  }
+  ext_box: {
+    style: {
+      fill: "#030303"
+      stroke: "#2d2d2d"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#888888"
+      font-size: 20
+      border-radius: 0
+    }
+  }
+  node_box: {
+    style: {
+      fill: "#111111"
+      stroke: "#555555"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 22
+      border-radius: 0
+    }
+  }
+  ext_node: {
+    style: {
+      fill: "#0a0a0a"
+      stroke: "#363636"
+      stroke-width: 1
+      font-color: "#a1a1a1"
+      font-size: 20
+      border-radius: 0
+    }
+  }
+  main_edge: {
+    style: {
+      stroke: "#888888"
+      stroke-width: 2
+      font-color: "#d4d4d4"
+      font-size: 17
+    }
+  }
+  async_edge: {
+    style: {
+      stroke: "#a1a1a1"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#a1a1a1"
+      font-size: 17
+    }
+  }
+}
+
+cloud_ext: 上游云端数据源 {
+  class: ext_box
+  cos_in: COS 静态层 {
+    class: ext_node
+    shape: cylinder
+  }
+  scf_in: 腾讯 SCF {
+    class: ext_node
+    icon: @icons/tencentcloud.svg
+  }
+}
+
+pwa: PWA 看板与质检门禁 {
+  class: focus_box
+  src_ui: "前端\n10 模块" { class: node_box }
+  mock: "确定性\nMock 引擎" { class: node_box }
+  builder: "build.py\n与 Lint" { class: node_box }
+  tests: "16 套\n回归测试" { class: node_box }
+  deploy: "四端发布\n校验" { class: node_box }
+}
+
+cloud_ext.cos_in -> pwa.src_ui: "静态加速\n加载" { class: main_edge }
+cloud_ext.scf_in -> pwa.src_ui: 免代理查询 { class: async_edge }
+pwa.src_ui -> pwa.builder: 模块编译 { class: main_edge }
+pwa.mock -> pwa.builder: "离线演示\n数据" { class: async_edge }
+pwa.builder -> pwa.tests: "语法与\n契约门禁" { class: main_edge }
+pwa.tests -> pwa.deploy: "四端哈希\n强校验" { class: main_edge }

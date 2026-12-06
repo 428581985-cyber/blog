@@ -1,0 +1,54 @@
+# Sveltia CMS 配置
+# 1. 本地写作（Chrome / Edge）：运行 npm.cmd run dev 后打开 http://localhost:4321/admin/
+#    点击 "Work with Local Repository"，选择本仓库根目录即可直接读写本地文件。
+# 2. 线上写作：将下方 backend.repo 改为你的 GitHub 仓库（如 "username/Blog"）；
+#    如需一键 GitHub OAuth 登录，部署 sveltia-cms-auth 到 Cloudflare Workers 后取消注释 base_url。
+
+backend:
+  name: github
+  repo: 428581985-cyber/blog
+  branch: main
+  # base_url: https://your-sveltia-cms-auth.workers.dev
+
+media_folder: "public/images"
+public_folder: "/images"
+
+collections:
+  - name: "notes"
+    label: "文章"
+    label_singular: "文章"
+    folder: "content/notes"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - { label: "标题", name: "title", widget: "string" }
+      - { label: "发布日期", name: "date", widget: "datetime", time_format: false, format: "YYYY-MM-DD" }
+      - { label: "更新日期", name: "updatedAt", widget: "datetime", time_format: false, format: "YYYY-MM-DD", required: false }
+      - { label: "主题", name: "topic", widget: "string", required: false }
+      - { label: "标签", name: "tags", widget: "list", required: false }
+      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "草稿（仅本地可见）", name: "draft", widget: "boolean", default: false }
+      - { label: "正文", name: "body", widget: "markdown" }
+
+  - name: "projects"
+    label: "作品"
+    label_singular: "作品"
+    folder: "content/projects"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - { label: "名称", name: "title", widget: "string" }
+      - { label: "副标题", name: "subtitle", widget: "string" }
+      - { label: "状态", name: "status", widget: "select", options: ["stable", "active", "planning"], default: "active" }
+      - { label: "首页精选", name: "featured", widget: "boolean", default: false }
+      - { label: "排序权重", name: "order", widget: "number", value_type: "int", default: 99 }
+      - { label: "一句话简介", name: "summary", widget: "text" }
+      - { label: "标签", name: "tags", widget: "list", required: false }
+      - { label: "架构简述", name: "architecture", widget: "string" }
+      - { label: "仓库地址", name: "repoUrl", widget: "string", required: false }
+      - { label: "在线演示", name: "demoUrl", widget: "string", required: false }
+      - { label: "封面图", name: "cover", widget: "string", required: false }
+      - { label: "D2 架构图组 ID", name: "diagramGroup", widget: "string", required: false }
+      - { label: "为什么做", name: "why", widget: "list", required: false }
+      - { label: "更新日期", name: "updatedAt", widget: "string" }
+      - { label: "正文", name: "body", widget: "markdown" }

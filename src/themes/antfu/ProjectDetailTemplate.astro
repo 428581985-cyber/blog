@@ -1,0 +1,205 @@
+---
+import type { Profile, ProjectItem } from '../../lib/types';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  profile: Profile;
+  project: ProjectItem;
+  notesCount?: number;
+}
+
+const { profile, project, notesCount = 0 } = Astro.props;
+const editUrl = `/admin/#/collections/projects/entries/${project.id}`;
+
+const STATUS_LABEL: Record<ProjectItem['status'], string> = {
+  stable: 'Stable',
+  active: 'Active',
+  planning: 'Planning',
+};
+---
+
+<BaseLayout
+  profile={profile}
+  title={project.title}
+  description={project.summary}
+  notesCount={notesCount}
+  editUrl={editUrl}
+>
+  <article>
+    <header class="content-col detail-header">
+      <div class="detail-topbar">
+        <a href="/" class="back-link">
+          <span aria-hidden="true">←</span>
+          <span>cd ..</span>
+        </a>
+        <a href={editUrl} class="admin-edit-link" data-admin-only>
+          编辑此文
+        </a>
+      </div>
+
+      <h1 class="detail-title">{project.title}</h1>
+      <p class="detail-subtitle">{project.subtitle}</p>
+
+      <div class="detail-meta">
+        <span>{STATUS_LABEL[project.status]}</span>
+        <span class="meta-sep">·</span>
+        <span>{project.updatedAt}</span>
+        {
+          project.tags.length > 0 && (
+            <>
+              <span class="meta-sep">·</span>
+              <span class="meta-tags">{project.tags.join(' / ')}</span>
+            </>
+          )
+        }
+      </div>
+
+      {
+        (project.repoUrl || project.demoUrl) && (
+          <div class="detail-actions">
+            {project.repoUrl && (
+              <a href={project.repoUrl} target="_blank" rel="noreferrer" class="prose-link">
+                GitHub ↗
+              </a>
+            )}
+            {project.demoUrl && (
+              <a href={project.demoUrl} target="_blank" rel="noreferrer" class="prose-link">
+                Live Demo ↗
+              </a>
+            )}
+          </div>
+        )
+      }
+    </header>
+
+    <!-- Why 置顶：先讲清思想契机与真实改变，再展开系统架构 -->
+    {
+      project.why && project.why.length > 0 && (
+        <section class="content-col detail-why" aria-label="为什么做">
+          <h2 class="why-heading">为什么做</h2>
+          {project.why.map((paragraph) => (
+            <p class="why-para">{paragraph}</p>
+          ))}
+        </section>
+      )
+    }
+
+    <!-- 破栏展示 D2 架构图或项目媒体 -->
+    <div class="wide-col detail-media">
+      <slot name="media" />
+    </div>
+
+    <div class="content-col prose">
+      <slot />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .detail-header {
+    padding-top: 44px;
+    padding-bottom: 28px;
+  }
+
+  .detail-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    transition: color 0.16s ease;
+  }
+
+  .back-link:hover {
+    color: var(--ink-primary);
+  }
+
+  .admin-edit-link {
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    padding-bottom: 1px;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .admin-edit-link:hover {
+    color: var(--ink-primary);
+    border-bottom-color: rgba(255, 255, 255, 0.75);
+  }
+
+  .detail-title {
+    margin: 0 0 8px;
+    font-size: clamp(26px, 4.5vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  .detail-subtitle {
+    margin: 0 0 14px;
+    font-size: 16px;
+    color: var(--ink-secondary);
+  }
+
+  .detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meta-sep {
+    opacity: 0.45;
+  }
+
+  .detail-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 18px;
+    font-size: 14px;
+  }
+
+  .detail-media {
+    margin-top: 8px;
+    margin-bottom: 40px;
+  }
+
+  .detail-why {
+    padding-top: 8px;
+    padding-bottom: 24px;
+  }
+
+  .why-heading {
+    margin: 0 0 14px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+  }
+
+  .why-para {
+    margin: 0 0 14px;
+    font-size: 15.5px;
+    color: var(--ink-secondary);
+    line-height: 1.8;
+  }
+
+  .why-para:last-child {
+    margin-bottom: 0;
+  }
+</style>

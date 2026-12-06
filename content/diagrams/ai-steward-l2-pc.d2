@@ -1,0 +1,111 @@
+# layout: elk
+direction: right
+
+classes: {
+  focus_box: {
+    style: {
+      fill: "#070707"
+      stroke: "#484848"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 22
+      border-radius: 0
+    }
+  }
+  ext_box: {
+    style: {
+      fill: "#030303"
+      stroke: "#2d2d2d"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#888888"
+      font-size: 20
+      border-radius: 0
+    }
+  }
+  node_box: {
+    style: {
+      fill: "#111111"
+      stroke: "#555555"
+      stroke-width: 1
+      font-color: "#ededed"
+      font-size: 22
+      border-radius: 0
+    }
+  }
+  ext_node: {
+    style: {
+      fill: "#0a0a0a"
+      stroke: "#363636"
+      stroke-width: 1
+      font-color: "#a1a1a1"
+      font-size: 20
+      border-radius: 0
+    }
+  }
+  main_edge: {
+    style: {
+      stroke: "#888888"
+      stroke-width: 2
+      font-color: "#d4d4d4"
+      font-size: 17
+    }
+  }
+  async_edge: {
+    style: {
+      stroke: "#a1a1a1"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#a1a1a1"
+      font-size: 17
+    }
+  }
+  failover_edge: {
+    style: {
+      stroke: "#f5a623"
+      stroke-width: 1
+      stroke-dash: 4
+      font-color: "#f5a623"
+      font-size: 17
+    }
+  }
+}
+
+pc: 电脑 {
+  class: focus_box
+  aw: ActivityWatch { class: node_box }
+  etl: ETL 清洗 { class: node_box }
+  outbox: aw_outbox.db {
+    class: node_box
+    shape: cylinder
+  }
+  mirror: steward.db {
+    class: node_box
+    shape: cylinder
+  }
+}
+
+cloud_ext: 云端中枢 {
+  class: ext_box
+  worker: CF Worker {
+    class: ext_node
+    icon: @icons/cloudflareworkers.svg
+  }
+  scf: 腾讯 SCF {
+    class: ext_node
+    icon: @icons/tencentcloud.svg
+  }
+  d1: Cloudflare D1 {
+    class: ext_node
+    shape: cylinder
+    icon: @icons/cloudflare.svg
+  }
+}
+
+pc.aw -> pc.etl: 窗口采样 { class: main_edge }
+pc.etl -> pc.outbox: 去噪入队 { class: main_edge }
+
+pc.outbox -> cloud_ext.worker: "第 1 级\n主通道" { class: main_edge }
+pc.outbox -> cloud_ext.scf: "第 2 级\n免代理降级" { class: failover_edge }
+pc.outbox -> cloud_ext.d1: "第 3 级\nD1 REST 直写" { class: failover_edge }
+pc.mirror <- cloud_ext.d1: "api=pull\n回传镜像" { class: async_edge }

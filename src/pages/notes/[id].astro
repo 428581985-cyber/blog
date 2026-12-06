@@ -1,0 +1,30 @@
+---
+import { getCollection, render } from 'astro:content';
+import { getNotes, getProfile } from '../../lib/content';
+import NoteDetailTemplate from '../../themes/antfu/NoteDetailTemplate.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('notes');
+  const notes = await getNotes();
+  const noteMap = new Map(notes.map((n) => [n.id, n]));
+
+  return entries
+    .filter((entry) => noteMap.has(entry.id))
+    .map((entry) => ({
+      params: { id: entry.id },
+      props: {
+        entry,
+        note: noteMap.get(entry.id)!,
+      },
+    }));
+}
+
+const { entry, note } = Astro.props;
+const { Content } = await render(entry);
+const profile = getProfile();
+const notes = await getNotes();
+---
+
+<NoteDetailTemplate profile={profile} note={note} notesCount={notes.length}>
+  <Content />
+</NoteDetailTemplate>

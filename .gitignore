@@ -1,0 +1,16 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# generated types
+.astro/
+
+# environment variables
+.env
+.env.*
+
+# macOS / Windows
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+{
+  "name": "禾玉米",
+  "englishName": "Gordon",
+  "handle": "heyumi",
+  "tagline": "大一开发者 · 个人效率系统构建者",
+  "bio": "喜欢用数据采集、自动化与小工具，把日常的健康、输入效率、财务与学习工作流一点点数字化。",
+  "status": {
+    "label": "大一 · 正在构思跨端划词背单词工具",
+    "active": true
+  },
+  "theme": "antfu",
+  "defaultColorScheme": "dark",
+  "links": [
+    {
+      "label": "GitHub",
+      "url": "https://github.com/428581985-cyber"
+    }
+  ]
+}
