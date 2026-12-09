@@ -9,7 +9,8 @@ const OUT_DIR = path.join(ROOT, 'public', 'diagrams');
 const GENERATED_MODULE = path.join(ROOT, 'src', 'generated', 'diagrams.ts');
 
 async function inlineLocalIcons(source) {
-  const iconMatches = [...source.matchAll(/@icons\/([a-zA-Z0-9_-]+\.svg)/g)];
+  const ICON_RE = /(?:"|')?(?:@icons\/|\.\/icons\/)([a-zA-Z0-9_-]+\.svg)(?:"|')?/g;
+  const iconMatches = [...source.matchAll(ICON_RE)];
   if (iconMatches.length === 0) return source;
 
   const cache = new Map();
@@ -23,7 +24,7 @@ async function inlineLocalIcons(source) {
     }
   }
 
-  return source.replace(/@icons\/([a-zA-Z0-9_-]+\.svg)/g, (_, fileName) => cache.get(fileName));
+  return source.replace(ICON_RE, (_, fileName) => cache.get(fileName));
 }
 
 function decodeD2Id(classAttr) {
