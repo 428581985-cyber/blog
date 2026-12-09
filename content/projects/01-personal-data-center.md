@@ -49,7 +49,7 @@ updatedAt: 2026-12
 
 提供一个备份、设置、额度监控的快捷入口
 
-<figure><img src="/images/20261209-135422.png" alt=""><figcaption>我的页展示</figcaption></figure>
+<figure><img src="/images/个人数据中心-我的页展示.png" alt=""><figcaption>我的页展示</figcaption></figure>
 
 关键工程设计
 
