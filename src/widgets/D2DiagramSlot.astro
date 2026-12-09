@@ -1,5 +1,5 @@
 ---
-import type { ArchTreeData, ArchTreeView } from '../lib/types';
+import type { ArchTreeData } from '../lib/types';
 import { DIAGRAM_SVGS } from '../generated/diagrams';
 
 /**
@@ -11,20 +11,13 @@ interface Props {
 }
 
 const { tree } = Astro.props;
-const allViews = Object.values(tree.views);
+const allViews = Object.values(tree.views).filter((v) => v.kind === 'diagram');
 const rootView = tree.views[tree.rootViewId];
-const repoBase = (tree.repoBaseUrl ?? '').replace(/\/+$/, '');
 
 function readSvg(svgPath: string): string {
   const normalized = svgPath.startsWith('/') ? svgPath : `/${svgPath}`;
   return DIAGRAM_SVGS[normalized] ?? '';
 }
-
-const LEVEL_BADGE: Record<ArchTreeView['level'], string> = {
-  L1: 'L1 · 全景',
-  L2: 'L2 · 子系统',
-  L3: 'L3 · 源码文件',
-};
 
 const clientTreeMeta = {
   rootViewId: tree.rootViewId,
@@ -34,7 +27,6 @@ const clientTreeMeta = {
       {
         id: v.id,
         level: v.level,
-        levelLabel: LEVEL_BADGE[v.level],
         label: v.label,
         parentId: v.parentId,
         drillMap: v.kind === 'diagram' ? v.drillMap : {},
@@ -44,8 +36,8 @@ const clientTreeMeta = {
 };
 ---
 
-<section class="arch-tree" data-arch-tree aria-label="三层嵌套系统架构">
-  <!-- 顶部终端风路径面包屑 + 层级指示 -->
+<section class="arch-tree" data-arch-tree aria-label="系统架构导航">
+  <!-- 顶部路径面包屑 + 返回上一级 -->
   <div class="tree-topbar">
     <nav class="tree-crumbs" data-tree-crumbs aria-label="架构层级导航">
       <button type="button" class="crumb-btn is-current" data-crumb-id={rootView.id}>
@@ -54,7 +46,6 @@ const clientTreeMeta = {
     </nav>
 
     <div class="tree-top-right">
-      <span class="level-badge" data-level-badge>{LEVEL_BADGE[rootView.level]}</span>
       <button type="button" class="up-btn" data-up-btn hidden>
         ← 上一级
       </button>
@@ -65,102 +56,20 @@ const clientTreeMeta = {
   <div class="tree-stage" data-tree-stage>
     {
       allViews.map((view) => {
+        if (view.kind !== 'diagram') return null;
         const isRoot = view.id === tree.rootViewId;
-        if (view.kind === 'diagram') {
-          const svgMarkup = readSvg(view.svgPath);
-          return (
-            <figure
-              class="tree-view"
-              data-view-id={view.id}
-              data-view-kind="diagram"
-              hidden={!isRoot}
-            >
-              <div class="d2-canvas" data-d2-canvas>
-                <Fragment set:html={svgMarkup} />
-              </div>
-              <div class="d2-legend" aria-hidden="true">
-                <span class="legend-item">
-                  <svg width="16" height="6" viewBox="0 0 16 6"><line x1="0" y1="3" x2="16" y2="3" stroke="#888888" stroke-width="1.6" /></svg>
-                  <span>主数据流</span>
-                </span>
-                <span class="legend-sep">·</span>
-                <span class="legend-item">
-                  <svg width="16" height="6" viewBox="0 0 16 6"><line x1="0" y1="3" x2="16" y2="3" stroke="#a1a1a1" stroke-width="1.2" stroke-dasharray="3 2" /></svg>
-                  <span>异步回传/免代理</span>
-                </span>
-                <span class="legend-sep">·</span>
-                <span class="legend-item">
-                  <svg width="16" height="6" viewBox="0 0 16 6"><line x1="0" y1="3" x2="16" y2="3" stroke="#f5a623" stroke-width="1.4" stroke-dasharray="3 2" /></svg>
-                  <span>容灾降级</span>
-                </span>
-              </div>
-              <figcaption class="tree-foot">
-                <span class="tree-caption">{view.caption}</span>
-                <a href={view.svgPath} target="_blank" rel="noreferrer" class="raw-link">
-                  查看原图 ↗
-                </a>
-              </figcaption>
-            </figure>
-          );
-        }
-
+        const svgMarkup = readSvg(view.svgPath);
         return (
-          <div class="tree-view" data-view-id={view.id} data-view-kind="files" hidden={!isRoot}>
-            <div class="files-box">
-              <div class="files-head">
-                <div>
-                  <h3 class="files-title">{view.title}</h3>
-                  <p class="files-summary">{view.summary}</p>
-                </div>
-                <span class="files-count">{String(view.files.length).padStart(2, '0')} FILES</span>
-              </div>
-
-              <div class="files-table">
-                <div class="files-row files-row-head" aria-hidden="true">
-                  <span>文件</span>
-                  <span>职责</span>
-                  <span>关键设计与容灾点</span>
-                </div>
-
-                {view.files.map((file) => (
-                  <div class="files-row">
-                    <div class="file-path-cell">
-                      {repoBase ? (
-                        <a
-                          href={`${repoBase}/${file.path}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          class="file-link"
-                        >
-                          <code>{file.path}</code>
-                          <span aria-hidden="true">↗</span>
-                        </a>
-                      ) : (
-                        <code class="file-path">{file.path}</code>
-                      )}
-                    </div>
-                    <div class="file-role">{file.role}</div>
-                    <div class="file-highlight">{file.highlight}</div>
-                  </div>
-                ))}
-              </div>
+          <figure
+            class="tree-view"
+            data-view-id={view.id}
+            data-view-kind="diagram"
+            hidden={!isRoot}
+          >
+            <div class="d2-canvas" data-d2-canvas>
+              <Fragment set:html={svgMarkup} />
             </div>
-
-            <div class="tree-foot">
-              <span class="tree-caption">
-                {repoBase
-                  ? '点击文件路径可直接跳转 GitHub 源码。'
-                  : '源码仓库暂为私有，开源后将支持点击路径直达 GitHub 源码。'}
-              </span>
-              <button
-                type="button"
-                class="raw-link-btn"
-                data-back-parent={view.parentId ?? tree.rootViewId}
-              >
-                ← 返回上一级
-              </button>
-            </div>
-          </div>
+          </figure>
         );
       })
     }
@@ -184,7 +93,6 @@ const clientTreeMeta = {
     const viewsMeta = treeMeta.views || {};
     const rootViewId = treeMeta.rootViewId || 'l1';
     const crumbsNav = root.querySelector('[data-tree-crumbs]');
-    const levelBadge = root.querySelector('[data-level-badge]');
     const upBtn = root.querySelector('[data-up-btn]');
     const stage = root.querySelector('[data-tree-stage]');
     const viewEls = Array.from(root.querySelectorAll('[data-view-id]'));
@@ -265,7 +173,6 @@ const clientTreeMeta = {
       const prevEl = viewElMap.get(prevId);
       activeViewId = viewId;
 
-      if (levelBadge) levelBadge.textContent = nextMeta.levelLabel;
       if (upBtn) {
         if (nextMeta.parentId) upBtn.removeAttribute('hidden');
         else upBtn.setAttribute('hidden', '');
