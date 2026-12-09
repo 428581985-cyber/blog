@@ -190,7 +190,7 @@
           const views =
             groupId === 'ai-steward'
               ? AI_STEWARD_VIEWS
-              : [{ id: 'l1', label: `${groupId} · L1`, file: `${groupId}-l1.svg` }];
+              : [{ id: 'single', label: `${groupId}.d2`, file: `${groupId}.svg`, fallbackFile: `${groupId}-l1.svg` }];
 
           const box = doc.createElement('div');
           box.className = 'pv-inline-d2';
@@ -212,7 +212,12 @@
           errBox.className = 'pv-inline-d2-err';
           errBox.style.display = 'none';
 
+          let triedFallback = false;
+          let currentView = views[0];
+
           function selectView(view) {
+            currentView = view;
+            triedFallback = false;
             const url = `${ORIGIN}/diagrams/${view.file}`;
             rawLink.href = url;
             errBox.style.display = 'none';
@@ -225,9 +230,16 @@
           }
 
           img.onerror = () => {
+            if (!triedFallback && currentView.fallbackFile) {
+              triedFallback = true;
+              const fallbackUrl = `${ORIGIN}/diagrams/${currentView.fallbackFile}`;
+              rawLink.href = fallbackUrl;
+              img.src = fallbackUrl;
+              return;
+            }
             img.style.display = 'none';
             errBox.style.display = 'block';
-            errBox.textContent = `未找到已编译架构图：/diagrams/${groupId}-l1.svg`;
+            errBox.textContent = `未找到已编译架构图：${groupId}.d2（若刚上传，待自动构建完成后刷新即可预览）`;
           };
 
           views.forEach((v) => {
@@ -342,6 +354,169 @@
 
         window.CMS.registerPreviewTemplate('projects', createUnifiedPreview(false));
         window.CMS.registerPreviewTemplate('notes', createUnifiedPreview(true));
+
+        // 支持直接拖入 .d2 文件到 /admin/ 窗口：自动上传至 GitHub content/diagrams/ 并复制 :::d2[id]
+        const REPO = '428581985-cyber/blog';
+        const BRANCH = 'main';
+
+        function getGithubToken() {
+          try {
+            const raw = localStorage.getItem('sveltia-cms.user');
+            if (!raw) return '';
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed.token === 'string' ? parsed.token : '';
+          } catch {
+            return '';
+          }
+        }
+
+        function toBase64Utf8(text) {
+          const bytes = new TextEncoder().encode(text);
+          let binary = '';
+          bytes.forEach((b) => {
+            binary += String.fromCharCode(b);
+          });
+          return btoa(binary);
+        }
+
+        function showToast(message, isError) {
+          let toast = document.getElementById('d2-drop-toast');
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'd2-drop-toast';
+            toast.style.cssText =
+              'position:fixed;right:20px;bottom:20px;z-index:99999;max-width:420px;padding:12px 16px;background:#0a0a0a;color:#ededed;border:1px solid rgba(255,255,255,0.28);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
+            document.body.appendChild(toast);
+          }
+          toast.style.borderColor = isError ? '#f5a623' : 'rgba(255,255,255,0.35)';
+          toast.textContent = message;
+          toast.style.display = 'block';
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => {
+            toast.style.display = 'none';
+          }, 6000);
+        }
+
+        let overlay = null;
+        function setOverlayVisible(visible) {
+          if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.style.cssText =
+              'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,0.78);border:2px dashed rgba(255,255,255,0.45);display:none;align-items:center;justify-content:center;color:#ededed;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:15px;pointer-events:none;';
+            overlay.textContent = '松开鼠标：自动上传 .d2 到 content/diagrams/ 并复制 :::d2[id]';
+            document.body.appendChild(overlay);
+          }
+          overlay.style.display = visible ? 'flex' : 'none';
+        }
+
+        function isPotentialD2Drag(event) {
+          const dt = event.dataTransfer;
+          if (!dt) return false;
+          if (dt.files && dt.files.length > 0) {
+            return Array.from(dt.files).some((f) => /\.d2$/i.test(f.name));
+          }
+          if (dt.items && dt.items.length > 0) {
+            return Array.from(dt.items).some(
+              (item) => item.kind === 'file' && (!item.type || item.type === 'text/plain' || item.type === 'application/octet-stream')
+            );
+          }
+          return false;
+        }
+
+        let dragDepth = 0;
+        window.addEventListener('dragenter', (e) => {
+          if (!isPotentialD2Drag(e)) return;
+          dragDepth += 1;
+          setOverlayVisible(true);
+        });
+
+        window.addEventListener('dragover', (e) => {
+          if (!isPotentialD2Drag(e)) return;
+          e.preventDefault();
+          setOverlayVisible(true);
+        });
+
+        window.addEventListener('dragleave', () => {
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0) setOverlayVisible(false);
+        });
+
+        window.addEventListener(
+          'drop',
+          async (e) => {
+            dragDepth = 0;
+            setOverlayVisible(false);
+            const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+            const d2File = files.find((f) => /\.d2$/i.test(f.name));
+            if (!d2File) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const rawName = d2File.name.replace(/\.d2$/i, '');
+            const slug = rawName
+              .trim()
+              .replace(/\s+/g, '-')
+              .replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!slug) {
+              showToast('文件名请使用英文/数字/短横线（例如 my-flow.d2）', true);
+              return;
+            }
+
+            const token = getGithubToken();
+            if (!token) {
+              showToast('未检测到 GitHub 登录态，请先登录 /admin/ 或直接把 .d2 放进本地 content/diagrams/', true);
+              return;
+            }
+
+            const targetPath = `content/diagrams/${slug}.d2`;
+            const apiUrl = `https://api.github.com/repos/${REPO}/contents/${targetPath}`;
+            showToast(`正在上传 ${targetPath} ...`, false);
+
+            try {
+              const text = await d2File.text();
+              let sha;
+              const checkRes = await fetch(`${apiUrl}?ref=${BRANCH}`, {
+                headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+              });
+              if (checkRes.ok) {
+                const existing = await checkRes.json();
+                sha = existing.sha;
+              }
+
+              const putRes = await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  Accept: 'application/vnd.github+json',
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  message: `chore(diagrams): upload ${slug}.d2 via /admin/`,
+                  content: toBase64Utf8(text),
+                  branch: BRANCH,
+                  ...(sha ? { sha } : {}),
+                }),
+              });
+
+              if (!putRes.ok) {
+                const errText = await putRes.text();
+                throw new Error(`HTTP ${putRes.status}: ${errText.slice(0, 120)}`);
+              }
+
+              const snippet = `:::d2[${slug}]`;
+              try {
+                await navigator.clipboard.writeText(snippet);
+                showToast(`已上传 ${targetPath}，并复制 ${snippet} 到剪贴板（直接 Ctrl+V 粘贴到正文即可）`, false);
+              } catch {
+                showToast(`已上传 ${targetPath}，请在正文插入：${snippet}`, false);
+              }
+            } catch (err) {
+              showToast(`上传失败：${err && err.message ? err.message : String(err)}`, true);
+            }
+          },
+          true
+        );
       })();
     </script>
   </body>

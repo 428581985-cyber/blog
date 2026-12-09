@@ -1,4 +1,5 @@
 ---
+import { DIAGRAM_SVGS } from '../generated/diagrams';
 import { getArchTree } from '../lib/content';
 import type { ArchTreeData } from '../lib/types';
 import D2DiagramSlot from './D2DiagramSlot.astro';
@@ -6,11 +7,15 @@ import D2DiagramSlot from './D2DiagramSlot.astro';
 /**
  * 将 Markdown 渲染后的正文按独立段落标记 `:::d2[<id>]` 拆分：
  * - 普通正文段落保持 `.content-col.prose`（700px 舒适单栏）
- * - 命中 `:::d2[<id>]` 时自动破栏至 `.wide-col`（1180px）渲染完整的三层可下钻 D2 架构图
+ * - 命中 `:::d2[<id>]` 时自动破栏至 `.wide-col`（1180px）：
+ *   1. 若存在多层级树配置（如 ai-steward），渲染完整的三层可下钻 D2 架构导航
+ *   2. 否则自动查找 `content/diagrams/<id>.d2` 编译出的独立 SVG 直接渲染（免注册）
  */
 type Segment =
   | { kind: 'html'; html: string }
-  | { kind: 'diagram'; id: string; tree: ArchTreeData | null };
+  | { kind: 'tree'; id: string; tree: ArchTreeData }
+  | { kind: 'svg'; id: string; svg: string; svgPath: string }
+  | { kind: 'missing'; id: string };
 
 const rawHtml = await Astro.slots.render('default');
 const PATTERN = /<p>\s*:::d2\[([a-zA-Z0-9_-]+)\]\s*<\/p>/g;
@@ -24,7 +29,18 @@ for (const match of rawHtml.matchAll(PATTERN)) {
     segments.push({ kind: 'html', html: before });
   }
   const id = match[1];
-  segments.push({ kind: 'diagram', id, tree: getArchTree(id) });
+  const tree = getArchTree(id);
+  if (tree) {
+    segments.push({ kind: 'tree', id, tree });
+  } else {
+    const svgPath = `/diagrams/${id}.svg`;
+    const svg = DIAGRAM_SVGS[svgPath] ?? '';
+    if (svg) {
+      segments.push({ kind: 'svg', id, svg, svgPath });
+    } else {
+      segments.push({ kind: 'missing', id });
+    }
+  }
   lastIndex = index + match[0].length;
 }
 
@@ -41,13 +57,25 @@ if (tail) {
         <div class="content-col prose">
           <Fragment set:html={seg.html} />
         </div>
-      ) : seg.tree ? (
+      ) : seg.kind === 'tree' ? (
         <div class="wide-col inline-diagram">
           <D2DiagramSlot tree={seg.tree} />
         </div>
+      ) : seg.kind === 'svg' ? (
+        <figure class="wide-col inline-diagram standalone-d2">
+          <div class="standalone-canvas">
+            <Fragment set:html={seg.svg} />
+          </div>
+          <figcaption class="standalone-foot">
+            <span class="standalone-label">{seg.id}.d2</span>
+            <a href={seg.svgPath} target="_blank" rel="noreferrer" class="standalone-raw">
+              查看原图 ↗
+            </a>
+          </figcaption>
+        </figure>
       ) : (
         <div class="content-col">
-          <div class="inline-diagram-missing">未找到架构图组：<code>{seg.id}</code></div>
+          <div class="inline-diagram-missing">未找到架构图：<code>content/diagrams/{seg.id}.d2</code></div>
         </div>
       )
     )
@@ -63,6 +91,52 @@ if (tail) {
   .inline-diagram {
     margin-top: 28px;
     margin-bottom: 36px;
+  }
+
+  .standalone-d2 {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .standalone-canvas {
+    border: 1px solid var(--border);
+    background: #000000;
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+  }
+
+  .standalone-canvas :global(svg) {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(74vh, 700px);
+    margin: 0 auto;
+  }
+
+  .standalone-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .standalone-raw {
+    color: var(--ink-muted);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    padding-bottom: 1px;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .standalone-raw:hover {
+    color: var(--ink-primary);
+    border-bottom-color: rgba(255, 255, 255, 0.75);
   }
 
   .inline-diagram-missing {
