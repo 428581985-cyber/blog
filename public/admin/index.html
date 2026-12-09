@@ -9,5 +9,290 @@
   </head>
   <body>
     <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+    <script>
+      (() => {
+        if (!window.CMS || !window.createClass || !window.h) return;
+
+        const ORIGIN = window.location.origin;
+        const h = window.h;
+
+        const PREVIEW_CSS = `
+          *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+          html, body {
+            margin: 0;
+            padding: 0;
+            background: #000000;
+            color: #ededed;
+            font-family: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            line-height: 1.75;
+            -webkit-font-smoothing: antialiased;
+          }
+          .preview-shell {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 28px 22px 48px;
+          }
+          .pv-title {
+            margin: 0 0 8px;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            color: #ededed;
+          }
+          .pv-subtitle {
+            margin: 0 0 12px;
+            font-size: 15.5px;
+            color: rgba(255, 255, 255, 0.68);
+          }
+          .pv-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.38);
+            margin-bottom: 24px;
+          }
+          .pv-why {
+            margin: 0 0 28px;
+          }
+          .pv-section-title {
+            margin: 0 0 12px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #ededed;
+          }
+          .pv-why p {
+            margin: 0 0 12px;
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.68);
+          }
+          .pv-diagram-box {
+            margin: 0 0 32px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: #050505;
+            padding: 14px;
+          }
+          .pv-diagram-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+          }
+          .pv-diagram-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+          .pv-tab {
+            appearance: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 4px 10px;
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            cursor: pointer;
+          }
+          .pv-tab.is-active {
+            color: #ededed;
+            border-color: rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.06);
+          }
+          .pv-raw-link {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.45);
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+          }
+          .pv-diagram-img {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 520px;
+            object-fit: contain;
+            background: #000000;
+          }
+          .pv-diagram-empty {
+            padding: 18px 12px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.45);
+            border: 1px dashed rgba(255, 255, 255, 0.15);
+          }
+          .pv-body {
+            color: rgba(255, 255, 255, 0.68);
+            font-size: 15.5px;
+            line-height: 1.8;
+          }
+          .pv-body h2 {
+            color: #ededed;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 34px 0 12px;
+          }
+          .pv-body h3 {
+            color: #ededed;
+            font-size: 15.5px;
+            font-weight: 600;
+            margin: 22px 0 8px;
+          }
+          .pv-body h4 {
+            color: #ededed;
+            font-size: 14.5px;
+            font-weight: 600;
+            margin: 18px 0 8px;
+          }
+          .pv-body p { margin: 0 0 14px; }
+          .pv-body ul, .pv-body ol { margin: 0 0 16px; padding-left: 20px; }
+          .pv-body li { margin-bottom: 8px; }
+          .pv-body strong { color: #ededed; }
+          .pv-body code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.88em;
+            color: #ededed;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 1px 5px;
+          }
+          .pv-body pre {
+            background: #050505;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px 16px;
+            overflow-x: auto;
+          }
+          .pv-body pre code { background: transparent; padding: 0; }
+          .pv-body img, .pv-body video {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+          }
+          .pv-body figure { margin: 20px 0; }
+          .pv-body figure img { margin: 0; }
+          .pv-body figcaption {
+            margin-top: 8px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.38);
+          }
+          .pv-body blockquote {
+            margin: 18px 0;
+            padding-left: 14px;
+            border-left: 2px solid rgba(255, 255, 255, 0.28);
+            color: rgba(255, 255, 255, 0.45);
+          }
+        `;
+
+        window.CMS.registerPreviewStyle(PREVIEW_CSS, { raw: true });
+
+        function toArray(val) {
+          if (!val) return [];
+          if (Array.isArray(val)) return val;
+          if (typeof val.toJS === 'function') return val.toJS();
+          return [];
+        }
+
+        const AI_STEWARD_VIEWS = [
+          { id: 'l1', label: 'L1 · 全景', file: 'ai-steward-l1.svg' },
+          { id: 'l2-pc', label: 'L2 · 电脑', file: 'ai-steward-l2-pc.svg' },
+          { id: 'l2-phone', label: 'L2 · 手机', file: 'ai-steward-l2-phone.svg' },
+          { id: 'l2-cloud', label: 'L2 · 云端', file: 'ai-steward-l2-cloud.svg' },
+          { id: 'l2-pwa', label: 'L2 · 看板', file: 'ai-steward-l2-pwa.svg' },
+        ];
+
+        const ProjectPreview = window.createClass({
+          getInitialState: function () {
+            return { activeView: 'l1', imgError: false };
+          },
+          render: function () {
+            const entry = this.props.entry;
+            const title = entry.getIn(['data', 'title']) || '';
+            const subtitle = entry.getIn(['data', 'subtitle']) || '';
+            const status = entry.getIn(['data', 'status']) || '';
+            const updatedAt = entry.getIn(['data', 'updatedAt']) || '';
+            const tags = toArray(entry.getIn(['data', 'tags']));
+            const why = toArray(entry.getIn(['data', 'why']));
+            const diagramGroup = String(entry.getIn(['data', 'diagramGroup']) || '').trim();
+
+            const metaParts = [status, updatedAt, tags.length ? tags.join(' / ') : ''].filter(Boolean);
+
+            const views =
+              diagramGroup === 'ai-steward'
+                ? AI_STEWARD_VIEWS
+                : diagramGroup
+                  ? [{ id: 'l1', label: `${diagramGroup} · L1`, file: `${diagramGroup}-l1.svg` }]
+                  : [];
+
+            const active = views.find((v) => v.id === this.state.activeView) || views[0];
+            const svgUrl = active ? `${ORIGIN}/diagrams/${active.file}` : '';
+
+            return h(
+              'div',
+              { className: 'preview-shell' },
+              h('h1', { className: 'pv-title' }, title),
+              subtitle ? h('p', { className: 'pv-subtitle' }, subtitle) : null,
+              metaParts.length ? h('div', { className: 'pv-meta' }, metaParts.join(' · ')) : null,
+              why.length
+                ? h(
+                    'section',
+                    { className: 'pv-why' },
+                    h('h2', { className: 'pv-section-title' }, '为什么做'),
+                    why.map((para, idx) => h('p', { key: idx }, para))
+                  )
+                : null,
+              active
+                ? h(
+                    'section',
+                    { className: 'pv-diagram-box' },
+                    h(
+                      'div',
+                      { className: 'pv-diagram-bar' },
+                      h(
+                        'div',
+                        { className: 'pv-diagram-tabs' },
+                        views.map((v) =>
+                          h(
+                            'button',
+                            {
+                              key: v.id,
+                              type: 'button',
+                              className: `pv-tab${v.id === active.id ? ' is-active' : ''}`,
+                              onClick: () => this.setState({ activeView: v.id, imgError: false }),
+                            },
+                            v.label
+                          )
+                        )
+                      ),
+                      h(
+                        'a',
+                        { href: svgUrl, target: '_blank', rel: 'noreferrer', className: 'pv-raw-link' },
+                        '查看原图 ↗'
+                      )
+                    ),
+                    this.state.imgError
+                      ? h(
+                          'div',
+                          { className: 'pv-diagram-empty' },
+                          `未找到已编译的架构图：/diagrams/${active.file}（请确认 D2 文件已编译）`
+                        )
+                      : h('img', {
+                          src: svgUrl,
+                          alt: active.label,
+                          className: 'pv-diagram-img',
+                          onError: () => this.setState({ imgError: true }),
+                        })
+                  )
+                : null,
+              h('div', { className: 'pv-body' }, this.props.widgetFor('body'))
+            );
+          },
+        });
+
+        window.CMS.registerPreviewTemplate('projects', ProjectPreview);
+      })();
+    </script>
   </body>
 </html>
