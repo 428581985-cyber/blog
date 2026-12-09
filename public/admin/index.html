@@ -62,13 +62,34 @@
           }
           .pv-inline-d2-head {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
+            gap: 8px;
             margin-bottom: 10px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 12px;
             color: rgba(255, 255, 255, 0.52);
+          }
+          .pv-inline-d2-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+          .pv-inline-d2-tab {
+            appearance: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 2px 8px;
+            font-size: 11.5px;
+            font-family: inherit;
+            cursor: pointer;
+          }
+          .pv-inline-d2-tab.is-active {
+            color: #ededed;
+            border-color: rgba(255, 255, 255, 0.55);
+            background: rgba(255, 255, 255, 0.08);
           }
           .pv-inline-d2-head a {
             color: rgba(255, 255, 255, 0.52);
@@ -84,6 +105,12 @@
             background: #000000;
             margin: 0 !important;
             border: 0 !important;
+          }
+          .pv-inline-d2-err {
+            padding: 16px 12px;
+            font-size: 12.5px;
+            color: rgba(255, 255, 255, 0.45);
+            border: 1px dashed rgba(255, 255, 255, 0.16);
           }
           .pv-body {
             color: rgba(255, 255, 255, 0.68);
@@ -151,7 +178,88 @@
 
         window.CMS.registerPreviewStyle(PREVIEW_CSS, { raw: true });
 
-        // 注册 Markdown 内嵌 D2 架构图块组件：支持 :::d2[ai-steward] 语法
+        const AI_STEWARD_VIEWS = [
+          { id: 'l1', label: 'L1 · 全景', file: 'ai-steward-l1.svg' },
+          { id: 'l2-pc', label: 'L2 · 电脑', file: 'ai-steward-l2-pc.svg' },
+          { id: 'l2-phone', label: 'L2 · 手机', file: 'ai-steward-l2-phone.svg' },
+          { id: 'l2-cloud', label: 'L2 · 云端', file: 'ai-steward-l2-cloud.svg' },
+          { id: 'l2-pwa', label: 'L2 · 看板', file: 'ai-steward-l2-pwa.svg' },
+        ];
+
+        function buildDiagramCard(doc, groupId) {
+          const views =
+            groupId === 'ai-steward'
+              ? AI_STEWARD_VIEWS
+              : [{ id: 'l1', label: `${groupId} · L1`, file: `${groupId}-l1.svg` }];
+
+          const box = doc.createElement('div');
+          box.className = 'pv-inline-d2';
+          box.setAttribute('data-pv-d2', groupId);
+
+          const head = doc.createElement('div');
+          head.className = 'pv-inline-d2-head';
+
+          const tabs = doc.createElement('div');
+          tabs.className = 'pv-inline-d2-tabs';
+
+          const rawLink = doc.createElement('a');
+          rawLink.target = '_blank';
+          rawLink.rel = 'noreferrer';
+          rawLink.textContent = '查看原图 ↗';
+
+          const img = doc.createElement('img');
+          const errBox = doc.createElement('div');
+          errBox.className = 'pv-inline-d2-err';
+          errBox.style.display = 'none';
+
+          function selectView(view) {
+            const url = `${ORIGIN}/diagrams/${view.file}`;
+            rawLink.href = url;
+            errBox.style.display = 'none';
+            img.style.display = 'block';
+            img.alt = view.label;
+            img.src = url;
+            tabs.querySelectorAll('button').forEach((btn) => {
+              btn.classList.toggle('is-active', btn.getAttribute('data-view') === view.id);
+            });
+          }
+
+          img.onerror = () => {
+            img.style.display = 'none';
+            errBox.style.display = 'block';
+            errBox.textContent = `未找到已编译架构图：/diagrams/${groupId}-l1.svg`;
+          };
+
+          views.forEach((v) => {
+            const btn = doc.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pv-inline-d2-tab';
+            btn.setAttribute('data-view', v.id);
+            btn.textContent = v.label;
+            btn.addEventListener('click', () => selectView(v));
+            tabs.appendChild(btn);
+          });
+
+          head.appendChild(tabs);
+          head.appendChild(rawLink);
+          box.appendChild(head);
+          box.appendChild(img);
+          box.appendChild(errBox);
+          selectView(views[0]);
+          return box;
+        }
+
+        function hydrateInlineDiagrams(container) {
+          if (!container) return;
+          const doc = container.ownerDocument;
+          container.querySelectorAll('p').forEach((p) => {
+            const m = (p.textContent || '').trim().match(/^:::d2\[([a-zA-Z0-9_-]+)\]$/);
+            if (!m) return;
+            const card = buildDiagramCard(doc, m[1]);
+            p.replaceWith(card);
+          });
+        }
+
         if (typeof window.CMS.registerEditorComponent === 'function') {
           window.CMS.registerEditorComponent({
             id: 'd2-diagram',
@@ -168,10 +276,10 @@
             fromBlock: (match) => ({ id: match[1] }),
             toBlock: (data) => `:::d2[${String(data.id || 'ai-steward').trim()}]`,
             toPreview: (data) => {
-              const id = String(data.id || '').trim();
+              const id = String(data.id || 'ai-steward').trim();
               if (!id) return '';
               const src = `${ORIGIN}/diagrams/${id}-l1.svg`;
-              return `<div class="pv-inline-d2"><div class="pv-inline-d2-head"><span>D2 架构图 · ${id}（L1 全景预览）</span><a href="${src}" target="_blank" rel="noreferrer">查看原图 ↗</a></div><img src="${src}" alt="${id} 架构图" /></div>`;
+              return `<div class="pv-inline-d2"><div class="pv-inline-d2-head"><span>D2 架构图 · ${id}</span><a href="${src}" target="_blank" rel="noreferrer">查看原图 ↗</a></div><img src="${src}" alt="${id} 架构图" /></div>`;
             },
           });
         }
@@ -183,28 +291,57 @@
           return [];
         }
 
-        const ProjectPreview = window.createClass({
-          render: function () {
-            const entry = this.props.entry;
-            const title = entry.getIn(['data', 'title']) || '';
-            const subtitle = entry.getIn(['data', 'subtitle']) || '';
-            const status = entry.getIn(['data', 'status']) || '';
-            const updatedAt = entry.getIn(['data', 'updatedAt']) || '';
-            const tags = toArray(entry.getIn(['data', 'tags']));
-            const metaParts = [status, updatedAt, tags.length ? tags.join(' / ') : ''].filter(Boolean);
+        function createUnifiedPreview(isNote) {
+          return window.createClass({
+            componentDidMount: function () {
+              this._hydrate();
+              if (this._bodyEl && typeof MutationObserver !== 'undefined') {
+                this._obs = new MutationObserver(() => this._hydrate());
+                this._obs.observe(this._bodyEl, { childList: true, subtree: true, characterData: true });
+              }
+            },
+            componentDidUpdate: function () {
+              this._hydrate();
+            },
+            componentWillUnmount: function () {
+              if (this._obs) this._obs.disconnect();
+            },
+            _hydrate: function () {
+              hydrateInlineDiagrams(this._bodyEl);
+            },
+            render: function () {
+              const entry = this.props.entry;
+              const title = entry.getIn(['data', 'title']) || '';
+              const subtitle = entry.getIn(['data', isNote ? 'summary' : 'subtitle']) || '';
+              const metaLead = entry.getIn(['data', isNote ? 'date' : 'status']) || '';
+              const updatedAt = entry.getIn(['data', 'updatedAt']) || '';
+              const topic = isNote ? entry.getIn(['data', 'topic']) || '' : '';
+              const tags = toArray(entry.getIn(['data', 'tags']));
+              const metaParts = [metaLead, updatedAt, topic, tags.length ? tags.join(' / ') : ''].filter(Boolean);
 
-            return h(
-              'div',
-              { className: 'preview-shell' },
-              h('h1', { className: 'pv-title' }, title),
-              subtitle ? h('p', { className: 'pv-subtitle' }, subtitle) : null,
-              metaParts.length ? h('div', { className: 'pv-meta' }, metaParts.join(' · ')) : null,
-              h('div', { className: 'pv-body' }, this.props.widgetFor('body'))
-            );
-          },
-        });
+              return h(
+                'div',
+                { className: 'preview-shell' },
+                h('h1', { className: 'pv-title' }, title),
+                subtitle ? h('p', { className: 'pv-subtitle' }, subtitle) : null,
+                metaParts.length ? h('div', { className: 'pv-meta' }, metaParts.join(' · ')) : null,
+                h(
+                  'div',
+                  {
+                    className: 'pv-body',
+                    ref: (el) => {
+                      this._bodyEl = el;
+                    },
+                  },
+                  this.props.widgetFor('body')
+                )
+              );
+            },
+          });
+        }
 
-        window.CMS.registerPreviewTemplate('projects', ProjectPreview);
+        window.CMS.registerPreviewTemplate('projects', createUnifiedPreview(false));
+        window.CMS.registerPreviewTemplate('notes', createUnifiedPreview(true));
       })();
     </script>
   </body>
