@@ -79,7 +79,16 @@ const pageTitle = title
             window.location.hostname === 'localhost' ||
             window.location.hostname === '127.0.0.1';
           const hasAdminFlag = localStorage.getItem('heyumi-admin') === '1';
-          const hasCmsSession = Boolean(localStorage.getItem('sveltia-cms.user'));
+          let hasCmsSession = false;
+          const rawCmsUser = localStorage.getItem('sveltia-cms.user');
+          if (rawCmsUser) {
+            try {
+              const parsed = JSON.parse(rawCmsUser);
+              hasCmsSession = Boolean(parsed && typeof parsed.token === 'string' && parsed.token.length > 0);
+            } catch {
+              hasCmsSession = false;
+            }
+          }
 
           if (isLocal || hasAdminFlag || hasCmsSession) {
             document.documentElement.dataset.admin = 'true';

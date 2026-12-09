@@ -241,8 +241,8 @@ button:focus-visible {
 }
 
 /* 站长管理入口：默认对普通访客完全隐藏 */
-[data-admin-only] {
-  display: none;
+html:not([data-admin="true"]) [data-admin-only] {
+  display: none !important;
 }
 
 html[data-admin="true"] [data-admin-only] {

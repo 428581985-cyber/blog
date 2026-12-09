@@ -17,6 +17,10 @@ type Segment =
   | { kind: 'svg'; id: string; svg: string; svgPath: string }
   | { kind: 'missing'; id: string };
 
+function addLazyImages(html: string): string {
+  return html.replace(/<img(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"');
+}
+
 const rawHtml = await Astro.slots.render('default');
 const PATTERN = /<p>\s*:::d2\[([a-zA-Z0-9_-]+)\]\s*<\/p>/g;
 
@@ -26,7 +30,7 @@ for (const match of rawHtml.matchAll(PATTERN)) {
   const index = match.index ?? 0;
   const before = rawHtml.slice(lastIndex, index).trim();
   if (before) {
-    segments.push({ kind: 'html', html: before });
+    segments.push({ kind: 'html', html: addLazyImages(before) });
   }
   const id = match[1];
   const tree = getArchTree(id);
@@ -46,7 +50,7 @@ for (const match of rawHtml.matchAll(PATTERN)) {
 
 const tail = rawHtml.slice(lastIndex).trim();
 if (tail) {
-  segments.push({ kind: 'html', html: tail });
+  segments.push({ kind: 'html', html: addLazyImages(tail) });
 }
 ---
 
