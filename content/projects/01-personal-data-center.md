@@ -22,6 +22,17 @@ why:
 updatedAt: 2026-12
 ---
 
+## 实机页面演示
+
+#### 健康页
+
+睡眠、心率、步数以及热量消耗来源于小米手环
+
+体重体脂来源于体脂秤<figure><img src="/images/%E5%8A%A8%E7%94%BB.webp" alt=""><figcaption>健康页数据看板演示</figcaption></figure>
+
+#### 饮食页
+
+
 ## 关键工程设计
 
 1. **双本地 SQLite 职责相反的闭环**：电脑端 `aw_outbox.db` 只出不进作离线待传队列；`steward.db` 只进不出，通过 `api=pull` 从云端 D1 回传镜像作为只读备份与本地分析源。
