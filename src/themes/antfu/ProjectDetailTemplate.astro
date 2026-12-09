@@ -1,14 +1,16 @@
 ---
 import type { Profile, ProjectItem } from '../../lib/types';
+import ProseWithDiagrams from '../../widgets/ProseWithDiagrams.astro';
 import BaseLayout from './BaseLayout.astro';
 
 interface Props {
   profile: Profile;
   project: ProjectItem;
   notesCount?: number;
+  showMedia?: boolean;
 }
 
-const { profile, project, notesCount = 0 } = Astro.props;
+const { profile, project, notesCount = 0, showMedia = true } = Astro.props;
 const editUrl = `/admin/#/collections/projects/entries/${project.id}`;
 
 const STATUS_LABEL: Record<ProjectItem['status'], string> = {
@@ -84,14 +86,17 @@ const STATUS_LABEL: Record<ProjectItem['status'], string> = {
       )
     }
 
-    <!-- 破栏展示 D2 架构图或项目媒体 -->
-    <div class="wide-col detail-media">
-      <slot name="media" />
-    </div>
+    {
+      showMedia && Astro.slots.has('media') && (
+        <div class="wide-col detail-media">
+          <slot name="media" />
+        </div>
+      )
+    }
 
-    <div class="content-col prose">
+    <ProseWithDiagrams>
       <slot />
-    </div>
+    </ProseWithDiagrams>
   </article>
 </BaseLayout>
 

@@ -47,8 +47,6 @@ collections:
       - { label: "架构简述", name: "architecture", widget: "string" }
       - { label: "仓库地址", name: "repoUrl", widget: "string", required: false }
       - { label: "在线演示", name: "demoUrl", widget: "string", required: false }
-      - { label: "封面图", name: "cover", widget: "string", required: false }
-      - { label: "D2 架构图组 ID", name: "diagramGroup", widget: "string", required: false }
-      - { label: "为什么做", name: "why", widget: "list", required: false }
+      - { label: "封面图（未内嵌 D2 架构图时显示）", name: "cover", widget: "image", required: false }
       - { label: "更新日期", name: "updatedAt", widget: "string" }
-      - { label: "正文", name: "body", widget: "markdown" }
+      - { label: "正文（支持用工具栏 + 或 :::d2[id] 插入 D2 架构图）", name: "body", widget: "markdown" }

@@ -1,5 +1,6 @@
 ---
 import type { NoteItem, Profile } from '../../lib/types';
+import ProseWithDiagrams from '../../widgets/ProseWithDiagrams.astro';
 import BaseLayout from './BaseLayout.astro';
 
 interface Props {
@@ -71,9 +72,9 @@ const editUrl = `/admin/#/collections/notes/entries/${note.id}`;
       </div>
     </header>
 
-    <div class="content-col prose">
+    <ProseWithDiagrams>
       <slot />
-    </div>
+    </ProseWithDiagrams>
   </article>
 </BaseLayout>
 

@@ -22,16 +22,26 @@ const { entry, project } = Astro.props;
 const { Content } = await render(entry);
 const profile = getProfile();
 const notes = await getNotes();
-const archTree = getArchTree(project.diagramGroup);
+const hasInlineDiagram = /:::d2\[[a-zA-Z0-9_-]+\]/.test(entry.body ?? '');
+const archTree = hasInlineDiagram ? null : getArchTree(project.diagramGroup);
 ---
 
-<ProjectDetailTemplate profile={profile} project={project} notesCount={notes.length}>
-  <ProjectMediaSlot
-    slot="media"
-    title={project.title}
-    architecture={project.architecture}
-    cover={project.cover}
-    archTree={archTree}
-  />
+<ProjectDetailTemplate
+  profile={profile}
+  project={project}
+  notesCount={notes.length}
+  showMedia={!hasInlineDiagram}
+>
+  {
+    !hasInlineDiagram && (
+      <ProjectMediaSlot
+        slot="media"
+        title={project.title}
+        architecture={project.architecture}
+        cover={project.cover}
+        archTree={archTree}
+      />
+    )
+  }
   <Content />
 </ProjectDetailTemplate>
