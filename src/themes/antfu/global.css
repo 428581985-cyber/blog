@@ -22,6 +22,7 @@ body {
   flex-direction: column;
   background-color: var(--bg-page);
   color: var(--ink-primary);
+  overflow-x: clip;
 }
 
 a {
@@ -165,34 +166,59 @@ button:focus-visible {
 }
 
 .prose img {
+  display: block;
+  width: auto;
   max-width: 100%;
   height: auto;
-  display: block;
-  margin: 24px 0;
+  margin: 24px auto;
   border: 1px solid var(--border);
-}
-
-.prose figure {
-  margin: 22px 0;
-}
-
-.prose figure img {
-  margin: 0;
-}
-
-.prose figcaption {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--ink-muted);
 }
 
 .prose video {
-  width: 100%;
+  display: block;
+  width: auto;
   max-width: 100%;
   height: auto;
-  display: block;
-  margin: 24px 0;
+  margin: 24px auto;
   border: 1px solid var(--border);
+}
+
+/* 媒体破栏：正文文字保持 700px 单栏，宽图/动图/视频在大屏对称扩展至 1080px */
+.prose figure,
+.prose > p:has(> img:only-child),
+.prose > p:has(> video:only-child) {
+  width: min(1080px, calc(100vw - 48px));
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+
+.prose > video {
+  max-width: min(1080px, calc(100vw - 48px));
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+
+.prose figure {
+  margin-top: 26px;
+  margin-bottom: 26px;
+  text-align: center;
+}
+
+.prose figure img,
+.prose > p:has(> img:only-child) > img,
+.prose figure video,
+.prose > p:has(> video:only-child) > video,
+.prose > video {
+  max-height: 78vh;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.prose figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-align: center;
 }
 
 .prose table {
@@ -227,5 +253,15 @@ html[data-admin="true"] [data-admin-only] {
   .content-col,
   .wide-col {
     padding: 0 18px;
+  }
+
+  .prose figure,
+  .prose > p:has(> img:only-child),
+  .prose > p:has(> video:only-child) {
+    width: min(1080px, calc(100vw - 36px));
+  }
+
+  .prose > video {
+    max-width: min(1080px, calc(100vw - 36px));
   }
 }
