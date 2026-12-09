@@ -128,7 +128,7 @@ cloud.worker -> cloud.kv: 撞额度暂存 { class: failover_edge }
 cloud.kv -> cloud.d1: 错峰回写 { class: failover_edge }
 cloud.worker -> cloud.d1: 写入聚合 { class: main_edge }
 cloud.scf -> cloud.d1: REST 直查写入 { class: main_edge }
-cloud.d1 -> pc.mirror: api=pull 回传 { class: async_edge }
+cloud.d1 -> pc.mirror: 回传备份 { class: async_edge }
 cloud.d1 -> cloud.cos: 静态预计算 { class: main_edge }
 
 cloud.scf -> pwa: 免代理查询 { class: async_edge }

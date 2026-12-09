@@ -8,12 +8,17 @@
     "dev": "node scripts/build-diagrams.mjs && astro dev",
     "build": "node scripts/build-diagrams.mjs && astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "generate-types": "cf workers types",
+    "deploy": "cf deploy"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0-beta.6",
     "astro": "^7.4.14"
   },
   "devDependencies": {
-    "@terrastruct/d2": "^0.3.0"
+    "@cloudflare/vite-plugin": "^2.0.0-rc.0",
+    "@terrastruct/d2": "^0.3.0",
+    "cf": "^1.0.0-rc.9"
   }
 }

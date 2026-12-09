@@ -3,10 +3,21 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@lib/*": ["src/lib/*"],
-      "@themes/*": ["src/themes/*"],
-      "@widgets/*": ["src/widgets/*"],
-      "@content/*": ["content/*"]
+      "@lib/*": [
+        "src/lib/*"
+      ],
+      "@themes/*": [
+        "src/themes/*"
+      ],
+      "@widgets/*": [
+        "src/widgets/*"
+      ],
+      "@content/*": [
+        "content/*"
+      ]
     }
-  }
+  },
+  "include": [
+    "./.cloudflare/types/index.d.ts"
+  ]
 }

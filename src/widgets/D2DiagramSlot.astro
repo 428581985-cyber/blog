@@ -1,7 +1,6 @@
 ---
-import fs from 'node:fs';
-import path from 'node:path';
 import type { ArchTreeData, ArchTreeView } from '../lib/types';
+import { DIAGRAM_SVGS } from '../generated/diagrams';
 
 /**
  * 三层嵌套架构导航（antfu.me 纯黑零圆角风格 + 方向感层间切换动效）
@@ -17,12 +16,8 @@ const rootView = tree.views[tree.rootViewId];
 const repoBase = (tree.repoBaseUrl ?? '').replace(/\/+$/, '');
 
 function readSvg(svgPath: string): string {
-  const fullPath = path.join(process.cwd(), 'public', svgPath.replace(/^\//, ''));
-  try {
-    return fs.readFileSync(fullPath, 'utf-8');
-  } catch {
-    return '';
-  }
+  const normalized = svgPath.startsWith('/') ? svgPath : `/${svgPath}`;
+  return DIAGRAM_SVGS[normalized] ?? '';
 }
 
 const LEVEL_BADGE: Record<ArchTreeView['level'], string> = {
