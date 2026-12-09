@@ -28,12 +28,30 @@ updatedAt: 2026-12
 
 睡眠、心率、步数以及热量消耗来源于小米手环
 
-体重体脂来源于体脂秤<figure><img src="/images/%E5%8A%A8%E7%94%BB.webp" alt=""><figcaption>健康页数据看板演示</figcaption></figure>
+体重体脂来源于体脂秤<figure><img src="/images/%E5%8A%A8%E7%94%BB.webp" alt="" title="倍速2.0"><figcaption>健康页数据看板演示</figcaption></figure>
 
 #### 饮食页
 
+每餐通过手机拍照自动上传到腾讯scf，scf处理成小尺寸图片调用Gemini。成功后健康数据在Cloudflare D1数据库落盘，同时简报返回手机。
 
-## 关键工程设计
+#### 时间线（日程）页
+
+日视图：提供按照时间排序的位置、屏幕使用情况、睡眠、心率、运动、饮食；流水账
+周视图：横向对比过去7天的日程和睡眠
+
+月视图：对比30天的屏幕使用占比
+
+#### 足迹页
+
+通过手机的位置信息和高德地图的API接口生成对应的路径图和足迹信息
+
+#### 我的页
+
+提供一个备份、设置、额度监控的快捷入口
+
+<figure><img src="/images/20261209-135422.png" alt=""><figcaption>我的页展示</figcaption></figure>
+
+关键工程设计
 
 1. **双本地 SQLite 职责相反的闭环**：电脑端 `aw_outbox.db` 只出不进作离线待传队列；`steward.db` 只进不出，通过 `api=pull` 从云端 D1 回传镜像作为只读备份与本地分析源。
 2. **手机端防丢数与实况图处理**：MacroDroid 补发宏采用“改名发送”堵住上传窗口期丢数；饮食拍照走分块上传与 EOI 护栏，并在服务端剥离安卓实况图视频流，再由 Gemini Vision 拆分菜品并异步轮询回传 `last_diet.json`。
