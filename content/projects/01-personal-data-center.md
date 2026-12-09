@@ -28,7 +28,7 @@ updatedAt: 2026-12
 
 睡眠、心率、步数以及热量消耗来源于小米手环
 
-体重体脂来源于体脂秤<figure><img src="/images/%E5%8A%A8%E7%94%BB.webp" alt="" title="倍速2.0"><figcaption>健康页数据看板演示</figcaption></figure>
+体重体脂来源于体脂秤<figure><img src="/images/个人数据中心-健康页展示.webp" alt="" title="倍速2.0"><figcaption>健康页数据看板演示</figcaption></figure>
 
 #### 饮食页
 
