@@ -1,15 +1,17 @@
 ---
 import type { NoteItem, Profile } from '../../lib/types';
 import ProseWithDiagrams from '../../widgets/ProseWithDiagrams.astro';
+import TableOfContents, { type TocHeading } from '../../widgets/TableOfContents.astro';
 import BaseLayout from './BaseLayout.astro';
 
 interface Props {
   profile: Profile;
   note: NoteItem;
   notesCount?: number;
+  headings?: TocHeading[];
 }
 
-const { profile, note, notesCount = 0 } = Astro.props;
+const { profile, note, notesCount = 0, headings = [] } = Astro.props;
 const editUrl = `/admin/#/collections/notes/entries/${note.id}`;
 ---
 
@@ -20,6 +22,7 @@ const editUrl = `/admin/#/collections/notes/entries/${note.id}`;
   notesCount={notesCount}
   editUrl={editUrl}
 >
+  <TableOfContents headings={headings} />
   <article>
     <header class="content-col detail-header">
       <div class="detail-topbar">

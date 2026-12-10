@@ -1,6 +1,7 @@
 ---
 import type { Profile, ProjectItem } from '../../lib/types';
 import ProseWithDiagrams from '../../widgets/ProseWithDiagrams.astro';
+import TableOfContents, { type TocHeading } from '../../widgets/TableOfContents.astro';
 import BaseLayout from './BaseLayout.astro';
 
 interface Props {
@@ -8,9 +9,16 @@ interface Props {
   project: ProjectItem;
   notesCount?: number;
   showMedia?: boolean;
+  headings?: TocHeading[];
 }
 
-const { profile, project, notesCount = 0, showMedia = true } = Astro.props;
+const {
+  profile,
+  project,
+  notesCount = 0,
+  showMedia = true,
+  headings = [],
+} = Astro.props;
 const editUrl = `/admin/#/collections/projects/entries/${project.id}`;
 
 const STATUS_LABEL: Record<ProjectItem['status'], string> = {
@@ -27,6 +35,7 @@ const STATUS_LABEL: Record<ProjectItem['status'], string> = {
   notesCount={notesCount}
   editUrl={editUrl}
 >
+  <TableOfContents headings={headings} />
   <article>
     <header class="content-col detail-header">
       <div class="detail-topbar">

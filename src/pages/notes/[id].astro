@@ -20,11 +20,11 @@ export async function getStaticPaths() {
 }
 
 const { entry, note } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const profile = getProfile();
 const notes = await getNotes();
 ---
 
-<NoteDetailTemplate profile={profile} note={note} notesCount={notes.length}>
+<NoteDetailTemplate profile={profile} note={note} notesCount={notes.length} headings={headings}>
   <Content />
 </NoteDetailTemplate>
