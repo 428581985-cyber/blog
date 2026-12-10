@@ -64,6 +64,7 @@ classes: {
 
 phone: 手机 {
   class: focus_box
+  direction: right
   diet_tile: 饮食拍照 { class: node_box }
   last_diet: last_diet.json {
     class: node_box
@@ -80,15 +81,17 @@ phone: 手机 {
 
 cloud_ext: 云端处理 {
   class: ext_box
+  direction: right
   scf: 腾讯 SCF {
     class: ext_node
     icon: ./icons/tencentcloud.svg
   }
   vision_api: "分块与\n实况剥离" { class: ext_node }
-  gemini: Gemini Vision {
+  gemini: "Gemini Vision\n识图 / 读条码" {
     class: ext_node
     icon: ./icons/gemini.svg
   }
+  off: Open Food Facts { class: ext_node }
   d1: Cloudflare D1 {
     class: ext_node
     shape: cylinder
@@ -98,9 +101,10 @@ cloud_ext: 云端处理 {
 
 phone.diet_tile -> cloud_ext.scf: "大实况\n图片" { class: main_edge }
 cloud_ext.scf -> cloud_ext.vision_api: 透传中转 { class: main_edge }
-cloud_ext.vision_api -> cloud_ext.gemini: 食物图片 { class: main_edge }
-phone.last_diet <- cloud_ext.gemini: 饮食反馈 { class: async_edge }
-cloud_ext.gemini -> cloud_ext.d1: 饮食数据 { class: main_edge }
+cloud_ext.vision_api -> cloud_ext.gemini: "食物/条码" { class: main_edge }
+cloud_ext.gemini <-> cloud_ext.off: 条码优先查库 { class: async_edge }
+cloud_ext.gemini <-> cloud_ext.d1: "饮食/条码库" { class: main_edge }
+phone.last_diet <- cloud_ext.gemini: "饮食反馈" { class: async_edge }
 
 phone.app_macro -> phone.pending: 应用使用 { class: main_edge }
 phone.loc_macro -> phone.pending: 位置 { class: main_edge }
