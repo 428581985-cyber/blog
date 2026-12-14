@@ -140,6 +140,23 @@
           .pv-body ul, .pv-body ol { margin: 0 0 16px; padding-left: 20px; }
           .pv-body li { margin-bottom: 8px; }
           .pv-body strong { color: #ededed; }
+          .pv-body a {
+            color: #7cb3ff;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(124, 179, 255, 0.42);
+            padding-bottom: 1px;
+          }
+          .pv-body a:hover {
+            color: #a8cdff;
+            border-bottom-color: #a8cdff;
+          }
+          .pv-body a[href^="http"]::after {
+            content: "↗";
+            display: inline-block;
+            margin-left: 2px;
+            font-size: 0.78em;
+            opacity: 0.72;
+          }
           .pv-body code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.88em;

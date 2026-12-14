@@ -130,12 +130,25 @@ button:focus-visible {
 }
 
 .prose a {
-  color: var(--ink-primary);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  color: #7cb3ff;
+  border-bottom: 1px solid rgba(124, 179, 255, 0.42);
+  padding-bottom: 1px;
+  transition: color 0.16s ease, border-color 0.16s ease;
 }
 
 .prose a:hover {
-  border-bottom-color: rgba(255, 255, 255, 0.85);
+  color: #a8cdff;
+  border-bottom-color: #a8cdff;
+}
+
+.prose a[href^="http"]::after {
+  content: "↗";
+  display: inline-block;
+  margin-left: 2px;
+  font-size: 0.78em;
+  line-height: 1;
+  opacity: 0.72;
+  vertical-align: 0.05em;
 }
 
 .prose pre {
