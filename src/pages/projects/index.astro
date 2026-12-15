@@ -1,0 +1,10 @@
+---
+import { getNotes, getProfile, getProjects } from '../../lib/content';
+import ProjectsListTemplate from '../../themes/antfu/ProjectsListTemplate.astro';
+
+const profile = getProfile();
+const projects = await getProjects();
+const notes = await getNotes();
+---
+
+<ProjectsListTemplate profile={profile} projects={projects} notesCount={notes.length} />

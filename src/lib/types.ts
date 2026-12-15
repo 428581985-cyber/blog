@@ -1,6 +1,27 @@
 export type ProjectStatus = 'stable' | 'active' | 'planning';
+export type ProjectIcon = '' | 'dashboard' | 'keyboard' | 'ledger' | 'vocab' | 'terminal' | 'cube';
 export type ThemeName = 'antfu';
 export type ColorScheme = 'dark' | 'light';
+
+export interface HomeToolkitGroup {
+  group: string;
+  items: string[];
+}
+
+export interface HomePageData {
+  name: string;
+  englishName?: string;
+  tagline?: string;
+  showNow: boolean;
+  nowLabel: string;
+  nowText?: string;
+  showToolkit: boolean;
+  toolkitTitle: string;
+  toolkit: HomeToolkitGroup[];
+  showLinks: boolean;
+  linksTitle: string;
+  links: ProfileLink[];
+}
 
 export interface ProfileLink {
   label: string;
@@ -36,6 +57,7 @@ export interface ProjectItem {
   repoUrl?: string;
   demoUrl?: string;
   cover?: string;
+  icon?: ProjectIcon;
   diagramGroup?: string;
   why?: string[];
   updatedAt: string;
@@ -49,6 +71,7 @@ export interface NoteItem {
   summary?: string;
   topic?: string;
   tags: string[];
+  cover?: string;
   draft: boolean;
 }
 

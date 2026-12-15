@@ -191,6 +191,55 @@
             border-left: 2px solid rgba(255, 255, 255, 0.28);
             color: rgba(255, 255, 255, 0.45);
           }
+          .pv-home-en {
+            margin-left: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 15px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.38);
+          }
+          .pv-home-section {
+            margin-top: 30px;
+            padding-top: 22px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+          }
+          .pv-home-kicker {
+            margin: 0 0 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.38);
+          }
+          .pv-home-toolkit {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+          }
+          .pv-home-tk-row {
+            display: flex;
+            gap: 14px;
+            font-size: 14px;
+          }
+          .pv-home-tk-group {
+            min-width: 110px;
+            color: rgba(255, 255, 255, 0.45);
+          }
+          .pv-home-tk-items {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: rgba(255, 255, 255, 0.78);
+          }
+          .pv-home-links {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            font-size: 14.5px;
+            color: rgba(255, 255, 255, 0.42);
+          }
+          .pv-home-links a {
+            color: #7cb3ff;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(124, 179, 255, 0.42);
+          }
         `;
 
         window.CMS.registerPreviewStyle(PREVIEW_CSS, { raw: true });
@@ -371,6 +420,84 @@
 
         window.CMS.registerPreviewTemplate('projects', createUnifiedPreview(false));
         window.CMS.registerPreviewTemplate('notes', createUnifiedPreview(true));
+
+        const HomePreview = window.createClass({
+          render: function () {
+            const entry = this.props.entry;
+            const name = entry.getIn(['data', 'name']) || '';
+            const englishName = entry.getIn(['data', 'englishName']) || '';
+            const tagline = entry.getIn(['data', 'tagline']) || '';
+            const showNow = entry.getIn(['data', 'showNow']);
+            const nowLabel = entry.getIn(['data', 'nowLabel']) || '近况';
+            const nowText = entry.getIn(['data', 'nowText']) || '';
+            const showToolkit = entry.getIn(['data', 'showToolkit']);
+            const toolkitTitle = entry.getIn(['data', 'toolkitTitle']) || '常用工具与方向';
+            const toolkit = toArray(entry.getIn(['data', 'toolkit']));
+            const showLinks = entry.getIn(['data', 'showLinks']);
+            const linksTitle = entry.getIn(['data', 'linksTitle']) || 'Find me at';
+            const links = toArray(entry.getIn(['data', 'links']));
+
+            return h(
+              'div',
+              { className: 'preview-shell' },
+              h(
+                'h1',
+                { className: 'pv-title' },
+                name,
+                englishName ? h('span', { className: 'pv-home-en' }, englishName) : null
+              ),
+              tagline ? h('p', { className: 'pv-subtitle' }, tagline) : null,
+              h('div', { className: 'pv-body', style: { marginTop: '24px' } }, this.props.widgetFor('body')),
+              showNow && nowText
+                ? h(
+                    'div',
+                    { className: 'pv-home-section' },
+                    h('div', { className: 'pv-home-kicker' }, nowLabel),
+                    h('div', { className: 'pv-body' }, nowText)
+                  )
+                : null,
+              showToolkit && toolkit.length > 0
+                ? h(
+                    'div',
+                    { className: 'pv-home-section' },
+                    h('div', { className: 'pv-home-kicker' }, toolkitTitle),
+                    h(
+                      'div',
+                      { className: 'pv-home-toolkit' },
+                      toolkit.map((g, i) =>
+                        h(
+                          'div',
+                          { key: i, className: 'pv-home-tk-row' },
+                          h('span', { className: 'pv-home-tk-group' }, g.group || ''),
+                          h('span', { className: 'pv-home-tk-items' }, (g.items || []).join(' · '))
+                        )
+                      )
+                    )
+                  )
+                : null,
+              showLinks && links.length > 0
+                ? h(
+                    'div',
+                    { className: 'pv-home-section' },
+                    h(
+                      'div',
+                      { className: 'pv-home-links' },
+                      h('span', null, linksTitle),
+                      links.map((item, i) =>
+                        h(
+                          'span',
+                          { key: i, style: { display: 'inline-flex', gap: '10px' } },
+                          i > 0 ? h('span', null, '/') : null,
+                          h('a', { href: item.url || '#' }, item.label || '')
+                        )
+                      )
+                    )
+                  )
+                : null
+            );
+          },
+        });
+        window.CMS.registerPreviewTemplate('home', HomePreview);
 
         // 支持直接拖入 .d2 文件到 /admin/ 窗口：自动上传至 GitHub content/diagrams/ 并复制 :::d2[id]
         const REPO = '428581985-cyber/blog';

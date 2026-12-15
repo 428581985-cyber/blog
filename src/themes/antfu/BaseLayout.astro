@@ -22,6 +22,10 @@ const {
 const pageTitle = title
   ? `${title} - ${profile.name}`
   : `${profile.name} (${profile.englishName ?? profile.handle})`;
+
+const pathname = Astro.url.pathname;
+const isProjectsNav = pathname.startsWith('/projects');
+const isNotesNav = pathname.startsWith('/notes');
 ---
 
 <!doctype html>
@@ -47,9 +51,8 @@ const pageTitle = title
       </a>
 
       <nav class="site-nav" aria-label="主导航">
-        <a href="/#projects" class="nav-link">作品</a>
-        <a href="/#lab" class="nav-link">构思</a>
-        {notesCount > 0 && <a href="/notes" class="nav-link">文章</a>}
+        <a href="/notes" class:list={['nav-link', { 'is-active': isNotesNav }]}>文章</a>
+        <a href="/projects" class:list={['nav-link', { 'is-active': isProjectsNav }]}>作品</a>
       </nav>
     </header>
 
@@ -166,7 +169,8 @@ const pageTitle = title
     transition: color 0.16s ease;
   }
 
-  .nav-link:hover {
+  .nav-link:hover,
+  .nav-link.is-active {
     color: var(--ink-primary);
   }
 

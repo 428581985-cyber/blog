@@ -14,6 +14,39 @@ media_folder: "public/images"
 public_folder: "/images"
 
 collections:
+  - name: "pages"
+    label: "页面设置"
+    files:
+      - name: "home"
+        label: "首页（关于我）"
+        file: "content/pages/home.md"
+        fields:
+          - { label: "名称", name: "name", widget: "string" }
+          - { label: "英文名", name: "englishName", widget: "string", required: false }
+          - { label: "一句话定位", name: "tagline", widget: "string", required: false }
+          - { label: "自我介绍正文（支持 Markdown 与蓝链）", name: "body", widget: "markdown" }
+          - { label: "显示近况（Now）", name: "showNow", widget: "boolean", default: true }
+          - { label: "近况标题", name: "nowLabel", widget: "string", default: "近况", required: false }
+          - { label: "近况内容", name: "nowText", widget: "text", required: false }
+          - { label: "显示常用工具 / 技术栈", name: "showToolkit", widget: "boolean", default: false }
+          - { label: "工具区标题", name: "toolkitTitle", widget: "string", default: "常用工具与方向", required: false }
+          - label: "工具分组"
+            name: "toolkit"
+            widget: "list"
+            required: false
+            fields:
+              - { label: "分组名", name: "group", widget: "string" }
+              - { label: "条目", name: "items", widget: "list" }
+          - { label: "显示联系方式", name: "showLinks", widget: "boolean", default: true }
+          - { label: "联系方式前缀", name: "linksTitle", widget: "string", default: "Find me at", required: false }
+          - label: "联系方式列表"
+            name: "links"
+            widget: "list"
+            required: false
+            fields:
+              - { label: "显示名称（如 GitHub / Email）", name: "label", widget: "string" }
+              - { label: "链接（邮箱填 mailto:xxx@xx.com）", name: "url", widget: "string" }
+
   - name: "notes"
     label: "文章"
     label_singular: "文章"
@@ -26,7 +59,8 @@ collections:
       - { label: "更新日期", name: "updatedAt", widget: "datetime", time_format: false, format: "YYYY-MM-DD", required: false }
       - { label: "主题", name: "topic", widget: "string", required: false }
       - { label: "标签", name: "tags", widget: "list", required: false }
-      - { label: "摘要", name: "summary", widget: "text", required: false }
+      - { label: "摘要（在文章列表页显示）", name: "summary", widget: "text", required: false }
+      - { label: "封面图（可选，在文章列表页右侧展示）", name: "cover", widget: "image", required: false }
       - { label: "草稿（仅本地可见）", name: "draft", widget: "boolean", default: false }
       - { label: "正文", name: "body", widget: "markdown" }
 
@@ -39,14 +73,32 @@ collections:
     fields:
       - { label: "名称", name: "title", widget: "string" }
       - { label: "副标题", name: "subtitle", widget: "string" }
-      - { label: "状态", name: "status", widget: "select", options: ["stable", "active", "planning"], default: "active" }
-      - { label: "首页精选", name: "featured", widget: "boolean", default: false }
-      - { label: "排序权重", name: "order", widget: "number", value_type: "int", default: 99 }
+      - label: "状态（决定在作品页的分区顺序：活跃置顶 / 稳定居中 / 构思置底）"
+        name: "status"
+        widget: "select"
+        options:
+          - { label: "最近活跃 (active)", value: "active" }
+          - { label: "已稳定 (stable)", value: "stable" }
+          - { label: "正在构思 (planning)", value: "planning" }
+        default: "active"
+      - { label: "排序权重（越小越靠前）", name: "order", widget: "number", value_type: "int", default: 99 }
+      - label: "列表图标（可选）"
+        name: "icon"
+        widget: "select"
+        required: false
+        options:
+          - { label: "自动（按类型默认）", value: "" }
+          - { label: "数据看板", value: "dashboard" }
+          - { label: "键盘输入", value: "keyboard" }
+          - { label: "账本财务", value: "ledger" }
+          - { label: "词典学习", value: "vocab" }
+          - { label: "终端脚本", value: "terminal" }
+          - { label: "通用模块", value: "cube" }
       - { label: "一句话简介", name: "summary", widget: "text" }
       - { label: "标签", name: "tags", widget: "list", required: false }
       - { label: "架构简述", name: "architecture", widget: "string" }
       - { label: "仓库地址", name: "repoUrl", widget: "string", required: false }
       - { label: "在线演示", name: "demoUrl", widget: "string", required: false }
-      - { label: "封面图（未内嵌 D2 架构图时显示）", name: "cover", widget: "image", required: false }
+      - { label: "封面图（在作品列表页右侧展示，支持静图或 webp 动图）", name: "cover", widget: "image", required: false }
       - { label: "更新日期", name: "updatedAt", widget: "string" }
       - { label: "正文（支持用工具栏 + 或 :::d2[id] 插入 D2 架构图）", name: "body", widget: "markdown" }

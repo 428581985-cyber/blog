@@ -1,0 +1,455 @@
+---
+import type { Profile, ProjectIcon, ProjectItem } from '../../lib/types';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  profile: Profile;
+  projects: ProjectItem[];
+  notesCount?: number;
+}
+
+const { profile, projects, notesCount = 0 } = Astro.props;
+const editUrl = '/admin/#/collections/projects/new';
+
+const activeProjects = projects.filter((p) => p.status === 'active');
+const stableProjects = projects.filter((p) => p.status === 'stable');
+const planningProjects = projects.filter((p) => p.status === 'planning');
+
+const SECTIONS: Array<{
+  id: string;
+  title: string;
+  hint: string;
+  items: ProjectItem[];
+}> = [
+  { id: 'active', title: '最近活跃', hint: '持续迭代中的项目', items: activeProjects },
+  { id: 'stable', title: '已稳定', hint: '日常长期运行中的系统', items: stableProjects },
+  { id: 'planning', title: '正在构思', hint: '排期与设计中的想法', items: planningProjects },
+].filter((s) => s.items.length > 0);
+
+const STATUS_LABEL: Record<ProjectItem['status'], string> = {
+  active: 'Active',
+  stable: 'Stable',
+  planning: 'Planning',
+};
+
+function resolveIcon(project: ProjectItem): Exclude<ProjectIcon, ''> {
+  if (project.icon) return project.icon;
+  if (project.id.includes('data-center')) return 'dashboard';
+  if (project.id.includes('typing')) return 'keyboard';
+  if (project.id.includes('bookkeeping')) return 'ledger';
+  if (project.id.includes('vocab')) return 'vocab';
+  return 'cube';
+}
+
+let runningIndex = 0;
+---
+
+<BaseLayout
+  profile={profile}
+  title="作品"
+  description={`${profile.name}的个人作品与项目归档`}
+  notesCount={notesCount}
+  editUrl={editUrl}
+>
+  <section class="projects-col">
+    <header class="page-header">
+      <div class="page-topbar">
+        <a href="/" class="back-link">
+          <span aria-hidden="true">←</span>
+          <span>cd ..</span>
+        </a>
+        <a href={editUrl} class="admin-edit-link" data-admin-only>
+          新建作品
+        </a>
+      </div>
+
+      <h1 class="page-title">作品</h1>
+      <p class="page-desc">做过的工具、正在打磨的系统，以及还在构思中的想法。</p>
+    </header>
+
+    <div class="sections-stack">
+      {
+        SECTIONS.map((section) => (
+          <section class="group-section" id={section.id} aria-label={section.title}>
+            <div class="group-head">
+              <h2 class="group-title">{section.title}</h2>
+              <span class="group-hint">{section.hint}</span>
+            </div>
+
+            <div class="project-list">
+              {section.items.map((project) => {
+                runningIndex += 1;
+                const num = String(runningIndex).padStart(2, '0');
+                const iconKind = resolveIcon(project);
+                const hasCover = Boolean(project.cover);
+
+                return (
+                  <a
+                    href={`/projects/${project.id}`}
+                    class:list={['project-row', { 'has-cover': hasCover }]}
+                  >
+                    <div class="row-info">
+                      <div class="row-meta">
+                        <span class="row-index">{num}</span>
+                        <span class="row-icon" aria-hidden="true">
+                          {iconKind === 'dashboard' && (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                              <rect x="4" y="4" width="16" height="16" />
+                              <line x1="4" y1="10" x2="20" y2="10" />
+                              <line x1="11" y1="10" x2="11" y2="20" />
+                            </svg>
+                          )}
+                          {iconKind === 'keyboard' && (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                              <rect x="3" y="6" width="18" height="12" />
+                              <line x1="7" y1="10" x2="9" y2="10" />
+                              <line x1="11" y1="10" x2="13" y2="10" />
+                              <line x1="15" y1="10" x2="17" y2="10" />
+                              <line x1="8" y1="14" x2="16" y2="14" />
+                            </svg>
+                          )}
+                          {iconKind === 'ledger' && (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                              <rect x="4" y="5" width="16" height="14" />
+                              <line x1="8" y1="10" x2="16" y2="10" />
+                              <line x1="8" y1="14" x2="13" y2="14" />
+                            </svg>
+                          )}
+                          {iconKind === 'vocab' && (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                              <rect x="5" y="4" width="14" height="16" />
+                              <line x1="9" y1="9" x2="15" y2="9" />
+                              <line x1="9" y1="13" x2="15" y2="13" />
+                              <line x1="9" y1="17" x2="12" y2="17" />
+                            </svg>
+                          )}
+                          {iconKind === 'terminal' && (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                              <rect x="3" y="5" width="18" height="14" />
+                              <polyline points="7 10 10 12 7 14" />
+                              <line x1="12" y1="14" x2="17" y2="14" />
+                            </svg>
+                          )}
+                          {iconKind === 'cube' && (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                              <polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3" />
+                              <line x1="12" y1="12" x2="20" y2="7.5" />
+                              <line x1="12" y1="12" x2="12" y2="21" />
+                              <line x1="12" y1="12" x2="4" y2="7.5" />
+                            </svg>
+                          )}
+                        </span>
+                        <span class:list={['row-status', `is-${project.status}`]}>
+                          {project.status === 'active' && <span class="status-dot" aria-hidden="true" />}
+                          {STATUS_LABEL[project.status]}
+                        </span>
+                        <span class="meta-sep">·</span>
+                        <span class="row-date">{project.updatedAt}</span>
+                      </div>
+
+                      <h3 class="row-title">
+                        <span>{project.title}</span>
+                        <span class="row-arrow" aria-hidden="true">→</span>
+                      </h3>
+
+                      <p class="row-desc">{project.summary || project.subtitle}</p>
+
+                      {!hasCover && project.architecture && (
+                        <p class="row-arch">{project.architecture}</p>
+                      )}
+
+                      {project.tags.length > 0 && (
+                        <div class="row-tags">{project.tags.join(' / ')}</div>
+                      )}
+                    </div>
+
+                    {hasCover && (
+                      <div class="row-media">
+                        <img
+                          src={project.cover}
+                          alt={project.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .projects-col {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 44px 24px 0;
+  }
+
+  .page-header {
+    margin-bottom: 44px;
+  }
+
+  .page-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    transition: color 0.16s ease;
+  }
+
+  .back-link:hover {
+    color: var(--ink-primary);
+  }
+
+  .admin-edit-link {
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    padding-bottom: 1px;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .admin-edit-link:hover {
+    color: var(--ink-primary);
+    border-bottom-color: rgba(255, 255, 255, 0.75);
+  }
+
+  .page-title {
+    margin: 0 0 8px;
+    font-size: clamp(28px, 4.5vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  .page-desc {
+    margin: 0;
+    font-size: 15px;
+    color: var(--ink-muted);
+  }
+
+  .sections-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+  }
+
+  .group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .group-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    letter-spacing: 0.02em;
+  }
+
+  .group-hint {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .project-list {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .project-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+    padding: 28px 16px;
+    margin: 0 -16px;
+    border-top: 1px solid var(--border);
+    transition: background-color 0.18s ease;
+  }
+
+  .project-row.has-cover {
+    grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.95fr);
+  }
+
+  .project-row:hover {
+    background-color: var(--bg-hover);
+  }
+
+  .row-info {
+    min-width: 0;
+  }
+
+  .row-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .row-index {
+    color: rgba(255, 255, 255, 0.28);
+  }
+
+  .row-icon {
+    width: 17px;
+    height: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-muted);
+    transition: color 0.18s ease;
+  }
+
+  .project-row:hover .row-icon {
+    color: var(--ink-primary);
+  }
+
+  .row-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .row-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .row-status.is-active {
+    color: #7cb3ff;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    background: #7cb3ff;
+    display: inline-block;
+  }
+
+  .meta-sep {
+    color: rgba(255, 255, 255, 0.22);
+  }
+
+  .row-title {
+    margin: 0 0 10px;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--ink-primary);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .row-arrow {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink-muted);
+    opacity: 0.4;
+    transition: transform 0.18s ease, opacity 0.18s ease, color 0.18s ease;
+  }
+
+  .project-row:hover .row-arrow {
+    transform: translateX(4px);
+    opacity: 1;
+    color: var(--ink-primary);
+  }
+
+  .row-desc {
+    margin: 0 0 12px;
+    font-size: 14.5px;
+    color: var(--ink-secondary);
+    line-height: 1.72;
+  }
+
+  .row-arch {
+    margin: 0 0 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+  }
+
+  .row-tags {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.34);
+  }
+
+  .row-media {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #050505;
+    border: 1px solid var(--border);
+    transition: border-color 0.2s ease;
+  }
+
+  .row-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: brightness(0.84) saturate(0.84);
+    transition: transform 0.35s ease, filter 0.25s ease;
+  }
+
+  .project-row:hover .row-media {
+    border-color: var(--border-strong);
+  }
+
+  .project-row:hover .row-media img {
+    transform: scale(1.025);
+    filter: brightness(1) saturate(1);
+  }
+
+  @media (max-width: 760px) {
+    .projects-col {
+      padding: 28px 18px 0;
+    }
+
+    .project-row,
+    .project-row.has-cover {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding: 22px 12px;
+      margin: 0 -12px;
+    }
+
+    .row-title {
+      font-size: 19px;
+    }
+  }
+</style>
