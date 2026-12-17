@@ -191,6 +191,51 @@
             border-left: 2px solid rgba(255, 255, 255, 0.28);
             color: rgba(255, 255, 255, 0.45);
           }
+          .pv-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            margin: 22px 0;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: #030303;
+          }
+          .pv-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 22px 0;
+            font-size: 14px;
+            line-height: 1.65;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: #030303;
+          }
+          .pv-table-wrap table {
+            margin: 0;
+            border: 0;
+          }
+          .pv-body thead {
+            background: #090909;
+          }
+          .pv-body th, .pv-body td {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 9px 13px;
+            text-align: left;
+            vertical-align: top;
+          }
+          .pv-body th:last-child, .pv-body td:last-child {
+            border-right: 0;
+          }
+          .pv-body tbody tr:last-child td {
+            border-bottom: 0;
+          }
+          .pv-body th {
+            color: #ededed;
+            font-weight: 500;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+            white-space: nowrap;
+          }
+          .pv-body td {
+            color: rgba(255, 255, 255, 0.68);
+          }
           .pv-home-en {
             margin-left: 12px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -358,6 +403,83 @@
               if (!id) return '';
               const src = `${ORIGIN}/diagrams/${id}-l1.svg`;
               return `<div class="pv-inline-d2"><div class="pv-inline-d2-head"><span>D2 架构图 · ${id}</span><a href="${src}" target="_blank" rel="noreferrer">查看原图 ↗</a></div><img src="${src}" alt="${id} 架构图" /></div>`;
+            },
+          });
+
+          const escapeHtml = (str) =>
+            String(str)
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
+
+          const splitCells = (line) =>
+            String(line || '')
+              .trim()
+              .replace(/^[|｜]\s*/, '')
+              .replace(/\s*[|｜]$/, '')
+              .split(/[|｜]/)
+              .map((c) => c.trim());
+
+          window.CMS.registerEditorComponent({
+            id: 'markdown-table',
+            label: '表格',
+            fields: [
+              {
+                name: 'headers',
+                label: '表头（用 | 分隔列）',
+                widget: 'string',
+                default: '项目 | 方案 | 说明',
+              },
+              {
+                name: 'rows',
+                label: '数据行（每行一条，列之间用 | 分隔）',
+                widget: 'text',
+                default: '示例一 | 方案 A | 简洁说明\n示例二 | 方案 B | 补充说明',
+              },
+            ],
+            pattern: /^\|(.+)\|\s*\n\|([\s:|-]+)\|\s*\n((?:\|.*\|\s*(?:\n|$))+)/m,
+            fromBlock: (match) => ({
+              headers: splitCells(match[1]).join(' | '),
+              rows: match[3]
+                .trim()
+                .split('\n')
+                .map((line) => splitCells(line).join(' | '))
+                .join('\n'),
+            }),
+            toBlock: (data) => {
+              const headers = splitCells(data.headers || '列 1 | 列 2');
+              const colCount = Math.max(headers.length, 1);
+              const headerLine = `| ${headers.join(' | ')} |`;
+              const sepLine = `| ${headers.map(() => '---').join(' | ')} |`;
+              const bodyLines = String(data.rows || '')
+                .split('\n')
+                .map((l) => l.trim())
+                .filter(Boolean)
+                .map((line) => {
+                  const cells = splitCells(line);
+                  while (cells.length < colCount) cells.push('');
+                  return `| ${cells.slice(0, colCount).join(' | ')} |`;
+                });
+              return [headerLine, sepLine, ...bodyLines].join('\n');
+            },
+            toPreview: (data) => {
+              const headers = splitCells(data.headers || '列 1 | 列 2');
+              const colCount = Math.max(headers.length, 1);
+              const rows = String(data.rows || '')
+                .split('\n')
+                .map((l) => l.trim())
+                .filter(Boolean)
+                .map((line) => {
+                  const cells = splitCells(line);
+                  while (cells.length < colCount) cells.push('');
+                  return cells.slice(0, colCount);
+                });
+              const thead = `<thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>`;
+              const tbody = `<tbody>${rows
+                .map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`)
+                .join('')}</tbody>`;
+              return `<div class="pv-table-wrap"><table>${thead}${tbody}</table></div>`;
             },
           });
         }

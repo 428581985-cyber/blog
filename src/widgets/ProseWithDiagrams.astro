@@ -23,7 +23,8 @@ function enhanceProseHtml(html: string): string {
     .replace(
       /<a\s+(?![^>]*\btarget=)([^>]*\bhref="https?:\/\/[^"]+"[^>]*)>/gi,
       '<a target="_blank" rel="noreferrer" $1>'
-    );
+    )
+    .replace(/<table\b[\s\S]*?<\/table>/gi, '<div class="table-wrap">$&</div>');
 }
 
 const rawHtml = await Astro.slots.render('default');
