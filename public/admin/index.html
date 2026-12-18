@@ -150,13 +150,6 @@
             color: #a8cdff;
             border-bottom-color: #a8cdff;
           }
-          .pv-body a[href^="http"]::after {
-            content: "↗";
-            display: inline-block;
-            margin-left: 2px;
-            font-size: 0.78em;
-            opacity: 0.72;
-          }
           .pv-body code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 0.88em;
@@ -245,7 +238,7 @@
             line-height: 1;
           }
           .pv-body .sym-yes { color: #6ee7b7; }
-          .pv-body .sym-no { color: rgba(255, 255, 255, 0.34); }
+          .pv-body .sym-no { color: #f87171; }
           .pv-body .sym-partial { color: #e5c07b; }
           .pv-home-en {
             margin-left: 12px;
@@ -392,11 +385,11 @@
           while ((node = walker.nextNode())) {
             const p = node.parentElement;
             if (!p || p.closest('code, pre, .sym-yes, .sym-no, .sym-partial, .pv-inline-d2')) continue;
-            if (/\[(?:y|v|n|~)\]|[✓√✗×]/i.test(node.nodeValue || '')) {
+            if (/\[(?:y|v|n|~)\]|:(?:yes|ok|no|part):|[✓√✗×]/i.test(node.nodeValue || '')) {
               targets.push(node);
             }
           }
-          const tokenRe = /(\[(?:y|v|n|~)\]|[✓√✗×])/gi;
+          const tokenRe = /(\[(?:y|v|n|~)\]|:(?:yes|ok|no|part):|[✓√✗×])/gi;
           targets.forEach((textNode) => {
             const raw = textNode.nodeValue || '';
             const frag = doc.createDocumentFragment();
@@ -404,10 +397,10 @@
             raw.replace(tokenRe, (match, _g1, offset) => {
               if (offset > last) frag.appendChild(doc.createTextNode(raw.slice(last, offset)));
               const span = doc.createElement('span');
-              if (/^\[(?:y|v)\]$|^[✓√]$/i.test(match)) {
+              if (/^\[(?:y|v)\]$|^:(?:yes|ok):$|^[✓√]$/i.test(match)) {
                 span.className = 'sym-yes';
                 span.textContent = '✓';
-              } else if (/^\[n\]$|^[✗×]$/i.test(match)) {
+              } else if (/^\[n\]$|^:no:$|^[✗×]$/i.test(match)) {
                 span.className = 'sym-no';
                 span.textContent = '✗';
               } else {
@@ -529,9 +522,9 @@
                 });
               const formatCell = (cell) =>
                 escapeHtml(cell)
-                  .replace(/\[(?:y|v)\]|[✓√]/gi, '<span class="sym-yes">✓</span>')
-                  .replace(/\[n\]|[✗×]/gi, '<span class="sym-no">✗</span>')
-                  .replace(/\[~\]/g, '<span class="sym-partial">~</span>');
+                  .replace(/\[(?:y|v)\]|:(?:yes|ok):|[✓√]/gi, '<span class="sym-yes">✓</span>')
+                  .replace(/\[n\]|:no:|[✗×]/gi, '<span class="sym-no">✗</span>')
+                  .replace(/\[~\]|:part:/gi, '<span class="sym-partial">~</span>');
               const thead = `<thead><tr>${headers.map((h) => `<th>${formatCell(h)}</th>`).join('')}</tr></thead>`;
               const tbody = `<tbody>${rows
                 .map((r) => `<tr>${r.map((c) => `<td>${formatCell(c)}</td>`).join('')}</tr>`)
@@ -841,32 +834,45 @@
           true
         );
 
-        // 右下角极简常用符号快填栏：点击直接插入当前光标处（未聚焦输入区时自动复制）
+        // 将常用符号按钮直接嵌入 Markdown 编辑框顶部工具栏（不占屏幕右下角）
         const QUICK_SYMBOLS = [
-          { char: '✓', title: '支持 / 是（也可直接打 [y]）' },
-          { char: '✗', title: '不支持 / 否（也可直接打 [n]）' },
-          { char: '~', title: '部分支持（也可直接打 [~]）' },
-          { char: '—', title: '不适用 / 横杠' },
-          { char: '→', title: '右箭头' },
-          { char: '↗', title: '外链箭头' },
-          { char: '·', title: '间隔号' },
+          { char: '✓', color: '#6ee7b7', title: '插入 ✓（也可用普通键盘打 [y] 或 :ok:）' },
+          { char: '✗', color: '#f87171', title: '插入 ✗（也可用普通键盘打 [n] 或 :no:）' },
+          { char: '~', color: '#e5c07b', title: '插入 ~（也可用普通键盘打 [~] 或 :part:）' },
+          { char: '—', color: '#c4c9d0', title: '插入 —（横杠 / 不适用）' },
+          { char: '→', color: '#c4c9d0', title: '插入 →（流程箭头）' },
+          { char: '·', color: '#c4c9d0', title: '插入 ·（间隔号）' },
         ];
 
-        function insertTextAtCursor(text) {
-          const active = document.activeElement;
-          if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
-            const start = active.selectionStart ?? active.value.length;
-            const end = active.selectionEnd ?? start;
-            const next = active.value.slice(0, start) + text + active.value.slice(end);
-            const proto = active.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        let lastEditable = null;
+        document.addEventListener(
+          'focusin',
+          (e) => {
+            const el = e.target;
+            if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable)) {
+              lastEditable = el;
+            }
+          },
+          true
+        );
+
+        function insertIntoElement(el, text) {
+          if (!el) return false;
+          if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+            el.focus();
+            const start = el.selectionStart ?? el.value.length;
+            const end = el.selectionEnd ?? start;
+            const next = el.value.slice(0, start) + text + el.value.slice(end);
+            const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
             const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-            if (setter) setter.call(active, next);
-            else active.value = next;
-            active.selectionStart = active.selectionEnd = start + text.length;
-            active.dispatchEvent(new Event('input', { bubbles: true }));
+            if (setter) setter.call(el, next);
+            else el.value = next;
+            el.selectionStart = el.selectionEnd = start + text.length;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
             return true;
           }
-          if (active && active.isContentEditable) {
+          if (el.isContentEditable) {
+            el.focus();
             try {
               if (document.execCommand('insertText', false, text)) return true;
             } catch {
@@ -876,42 +882,64 @@
           return false;
         }
 
-        const symBar = document.createElement('div');
-        symBar.id = 'admin-symbol-bar';
-        symBar.setAttribute('aria-label', '常用符号快填');
-        symBar.style.cssText =
-          'position:fixed;right:18px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:2px;padding:3px 6px;background:rgba(10,10,10,0.92);border:1px solid rgba(255,255,255,0.16);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;backdrop-filter:blur(6px);';
+        function mountToolbarSymbols() {
+          const toolbars = document.querySelectorAll('[role="toolbar"]');
+          toolbars.forEach((tb) => {
+            if (tb.querySelector('[data-heyumi-sym-group="1"]')) return;
+            const fieldWrap = tb.closest('[data-key-path]') || tb.parentElement;
+            if (!fieldWrap) return;
+            const hasEditor = fieldWrap.querySelector('[contenteditable="true"], textarea');
+            if (!hasEditor) return;
 
-        QUICK_SYMBOLS.forEach(({ char, title }) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = char;
-          btn.title = title;
-          btn.style.cssText =
-            'appearance:none;background:transparent;color:#d4d4d4;border:0;padding:3px 7px;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.2;';
-          btn.addEventListener('mouseenter', () => {
-            btn.style.background = 'rgba(255,255,255,0.1)';
-            btn.style.color = '#ffffff';
+            const group = document.createElement('span');
+            group.setAttribute('data-heyumi-sym-group', '1');
+            group.style.cssText =
+              'display:inline-flex;align-items:center;gap:1px;margin-left:6px;padding-left:6px;border-left:1px solid rgba(255,255,255,0.14);';
+
+            QUICK_SYMBOLS.forEach(({ char, color, title }) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.textContent = char;
+              btn.title = title;
+              btn.style.cssText =
+                `appearance:none;background:transparent;color:${color};border:0;min-width:24px;height:26px;padding:0 5px;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;`;
+              btn.addEventListener('mouseenter', () => {
+                btn.style.background = 'rgba(255,255,255,0.1)';
+              });
+              btn.addEventListener('mouseleave', () => {
+                btn.style.background = 'transparent';
+              });
+              btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+              });
+              btn.addEventListener('click', async () => {
+                const active = document.activeElement;
+                const target =
+                  active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable)
+                    ? active
+                    : lastEditable && document.contains(lastEditable)
+                      ? lastEditable
+                      : fieldWrap.querySelector('[contenteditable="true"], textarea');
+                if (insertIntoElement(target, char)) return;
+                try {
+                  await navigator.clipboard.writeText(char);
+                  showToast(`已复制 ${char}`, false);
+                } catch {
+                  showToast(`符号：${char}`, false);
+                }
+              });
+              group.appendChild(btn);
+            });
+
+            tb.appendChild(group);
           });
-          btn.addEventListener('mouseleave', () => {
-            btn.style.background = 'transparent';
-            btn.style.color = '#d4d4d4';
-          });
-          btn.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-          });
-          btn.addEventListener('click', async () => {
-            if (insertTextAtCursor(char)) return;
-            try {
-              await navigator.clipboard.writeText(char);
-              showToast(`已复制符号 ${char}（Ctrl+V 粘贴即可）`, false);
-            } catch {
-              showToast(`符号：${char}`, false);
-            }
-          });
-          symBar.appendChild(btn);
-        });
-        document.body.appendChild(symBar);
+        }
+
+        mountToolbarSymbols();
+        if (typeof MutationObserver !== 'undefined') {
+          const toolbarObs = new MutationObserver(() => mountToolbarSymbols());
+          toolbarObs.observe(document.body, { childList: true, subtree: true });
+        }
       })();
     </script>
   </body>

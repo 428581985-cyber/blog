@@ -141,16 +141,6 @@ button:focus-visible {
   border-bottom-color: #a8cdff;
 }
 
-.prose a[href^="http"]::after {
-  content: "↗";
-  display: inline-block;
-  margin-left: 2px;
-  font-size: 0.78em;
-  line-height: 1;
-  opacity: 0.72;
-  vertical-align: 0.05em;
-}
-
 .prose pre {
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -308,7 +298,7 @@ button:focus-visible {
 }
 
 .prose .sym-no {
-  color: rgba(255, 255, 255, 0.34);
+  color: #f87171;
 }
 
 .prose .sym-partial {

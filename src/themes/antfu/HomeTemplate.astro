@@ -88,7 +88,6 @@ const editUrl = '/admin/#/collections/pages/entries/home';
                       rel={isExternal ? 'noreferrer' : undefined}
                     >
                       {link.label}
-                      {isExternal && <span class="ext-arrow" aria-hidden="true">↗</span>}
                     </a>
                   </>
                 );
@@ -249,12 +248,6 @@ const editUrl = '/admin/#/collections/pages/entries/home';
   .home-link:hover {
     color: #a8cdff;
     border-bottom-color: #a8cdff;
-  }
-
-  .ext-arrow {
-    margin-left: 2px;
-    font-size: 0.78em;
-    opacity: 0.72;
   }
 
   @media (max-width: 640px) {

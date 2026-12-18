@@ -24,9 +24,9 @@ function enhanceStatusMarks(html: string): string {
     .map((part, idx) => {
       if (idx % 2 === 1 || !part) return part;
       return part
-        .replace(/\[(?:y|v)\]|[✓√]/gi, '<span class="sym-yes" aria-label="支持">✓</span>')
-        .replace(/\[n\]|[✗×]/gi, '<span class="sym-no" aria-label="不支持">✗</span>')
-        .replace(/\[~\]/g, '<span class="sym-partial" aria-label="部分支持">~</span>');
+        .replace(/\[(?:y|v)\]|:(?:yes|ok):|[✓√]/gi, '<span class="sym-yes" aria-label="支持">✓</span>')
+        .replace(/\[n\]|:no:|[✗×]/gi, '<span class="sym-no" aria-label="不支持">✗</span>')
+        .replace(/\[~\]|:part:/gi, '<span class="sym-partial" aria-label="部分支持">~</span>');
     })
     .join('');
 }
