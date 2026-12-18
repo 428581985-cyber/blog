@@ -72,8 +72,8 @@ collections:
     slug: "{{slug}}"
     fields:
       - { label: "名称", name: "title", widget: "string" }
-      - { label: "副标题", name: "subtitle", widget: "string" }
-      - label: "状态（决定在作品页的分区顺序：活跃置顶 / 稳定居中 / 构思置底）"
+      - { label: "简介", name: "subtitle", widget: "string" }
+      - label: "状态"
         name: "status"
         widget: "select"
         options:
@@ -81,24 +81,21 @@ collections:
           - { label: "已稳定 (stable)", value: "stable" }
           - { label: "正在构思 (planning)", value: "planning" }
         default: "active"
-      - { label: "排序权重（越小越靠前）", name: "order", widget: "number", value_type: "int", default: 99 }
-      - label: "列表图标（可选）"
+      - { label: "排序权重", name: "order", widget: "number", value_type: "int", default: 99 }
+      - label: "列表图标"
         name: "icon"
         widget: "select"
         required: false
         options:
-          - { label: "自动（按类型默认）", value: "" }
+          - { label: "自动", value: "" }
           - { label: "数据看板", value: "dashboard" }
           - { label: "键盘输入", value: "keyboard" }
           - { label: "账本财务", value: "ledger" }
           - { label: "词典学习", value: "vocab" }
           - { label: "终端脚本", value: "terminal" }
           - { label: "通用模块", value: "cube" }
-      - { label: "一句话简介", name: "summary", widget: "text" }
+      - { label: "自定义小图标", name: "cover", widget: "image", required: false }
       - { label: "标签", name: "tags", widget: "list", required: false }
-      - { label: "架构简述", name: "architecture", widget: "string", required: false }
       - { label: "仓库地址", name: "repoUrl", widget: "string", required: false }
-      - { label: "在线演示", name: "demoUrl", widget: "string", required: false }
-      - { label: "封面图（在作品列表页右侧展示，支持静图或 webp 动图）", name: "cover", widget: "image", required: false }
       - { label: "更新日期", name: "updatedAt", widget: "string" }
-      - { label: "正文（支持用工具栏 + 或 :::d2[id] 插入 D2 架构图）", name: "body", widget: "markdown" }
+      - { label: "正文", name: "body", widget: "markdown" }

@@ -10,7 +10,7 @@ const projects = defineCollection({
     status: z.enum(['stable', 'active', 'planning']),
     featured: z.boolean().default(false),
     order: z.number().default(99),
-    summary: z.string(),
+    summary: z.string().optional().default(''),
     tags: z.array(z.string()).default([]),
     architecture: z.string().optional().default(''),
     repoUrl: z.string().optional().default(''),

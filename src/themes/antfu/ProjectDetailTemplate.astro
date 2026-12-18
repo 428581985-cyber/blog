@@ -31,7 +31,7 @@ const STATUS_LABEL: Record<ProjectItem['status'], string> = {
 <BaseLayout
   profile={profile}
   title={project.title}
-  description={project.summary}
+  description={project.summary || project.subtitle}
   notesCount={notesCount}
   editUrl={editUrl}
 >

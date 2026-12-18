@@ -834,14 +834,30 @@
           true
         );
 
-        // 将常用符号按钮直接嵌入 Markdown 编辑框顶部工具栏（不占屏幕右下角）
+        // 1. 为 Markdown 编辑器原生工具栏按钮补充键盘语法提示；
+        // 2. 将常用符号折叠为工具栏内的悬停展开菜单（极简提示、不挤占空间）
+        const TOOLBAR_HINTS = {
+          format_paragraph: '标题 · # / ## / ###',
+          title: '标题 · # / ## / ###',
+          format_bold: '加粗 · **内容**',
+          format_italic: '斜体 · *内容*',
+          strikethrough_s: '删除线 · ~~内容~~',
+          code: '行内代码 · `代码`',
+          code_blocks: '代码块 · ```',
+          link: '链接 · [文字](网址)',
+          image: '图片 · ![说明](路径)',
+          format_quote: '引用 · > 内容',
+          format_list_bulleted: '无序列表 · - 内容',
+          format_list_numbered: '有序列表 · 1. 内容',
+        };
+
         const QUICK_SYMBOLS = [
-          { char: '✓', color: '#6ee7b7', title: '插入 ✓（也可用普通键盘打 [y] 或 :ok:）' },
-          { char: '✗', color: '#f87171', title: '插入 ✗（也可用普通键盘打 [n] 或 :no:）' },
-          { char: '~', color: '#e5c07b', title: '插入 ~（也可用普通键盘打 [~] 或 :part:）' },
-          { char: '—', color: '#c4c9d0', title: '插入 —（横杠 / 不适用）' },
-          { char: '→', color: '#c4c9d0', title: '插入 →（流程箭头）' },
-          { char: '·', color: '#c4c9d0', title: '插入 ·（间隔号）' },
+          { char: '✓', color: '#6ee7b7', title: '[y] 或 :ok:' },
+          { char: '✗', color: '#f87171', title: '[n] 或 :no:' },
+          { char: '~', color: '#e5c07b', title: '[~] 或 :part:' },
+          { char: '—', color: '#c4c9d0', title: '—' },
+          { char: '→', color: '#c4c9d0', title: '→' },
+          { char: '·', color: '#c4c9d0', title: '·' },
         ];
 
         let lastEditable = null;
@@ -882,19 +898,65 @@
           return false;
         }
 
+        function attachToolbarHints(tb) {
+          tb.querySelectorAll('button').forEach((btn) => {
+            if (btn.getAttribute('data-heyumi-hint') === '1') return;
+            const text = (btn.textContent || '').trim();
+            for (const [iconKey, hint] of Object.entries(TOOLBAR_HINTS)) {
+              if (text.includes(iconKey)) {
+                btn.title = hint;
+                btn.setAttribute('data-heyumi-hint', '1');
+                break;
+              }
+            }
+          });
+        }
+
         function mountToolbarSymbols() {
           const toolbars = document.querySelectorAll('[role="toolbar"]');
           toolbars.forEach((tb) => {
+            attachToolbarHints(tb);
             if (tb.querySelector('[data-heyumi-sym-group="1"]')) return;
             const fieldWrap = tb.closest('[data-key-path]') || tb.parentElement;
             if (!fieldWrap) return;
             const hasEditor = fieldWrap.querySelector('[contenteditable="true"], textarea');
             if (!hasEditor) return;
 
-            const group = document.createElement('span');
-            group.setAttribute('data-heyumi-sym-group', '1');
-            group.style.cssText =
-              'display:inline-flex;align-items:center;gap:1px;margin-left:6px;padding-left:6px;border-left:1px solid rgba(255,255,255,0.14);';
+            const wrap = document.createElement('span');
+            wrap.setAttribute('data-heyumi-sym-group', '1');
+            wrap.style.cssText =
+              'position:relative;display:inline-flex;align-items:center;margin-left:4px;padding-left:6px;border-left:1px solid rgba(255,255,255,0.14);';
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.textContent = '✓';
+            trigger.title = '符号';
+            trigger.style.cssText =
+              'appearance:none;background:transparent;color:#9da6af;border:0;min-width:28px;height:28px;padding:0 6px;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;';
+            trigger.addEventListener('mousedown', (e) => e.preventDefault());
+
+            const tray = document.createElement('div');
+            tray.style.cssText =
+              'position:absolute;top:100%;left:0;margin-top:4px;z-index:300;display:none;align-items:center;gap:2px;padding:3px 5px;background:#16191d;border:1px solid rgba(255,255,255,0.18);box-shadow:0 6px 18px rgba(0,0,0,0.55);';
+
+            let closeTimer = null;
+            const openTray = () => {
+              clearTimeout(closeTimer);
+              tray.style.display = 'inline-flex';
+              trigger.style.background = 'rgba(255,255,255,0.08)';
+              trigger.style.color = '#ededed';
+            };
+            const scheduleClose = () => {
+              clearTimeout(closeTimer);
+              closeTimer = setTimeout(() => {
+                tray.style.display = 'none';
+                trigger.style.background = 'transparent';
+                trigger.style.color = '#9da6af';
+              }, 140);
+            };
+
+            wrap.addEventListener('mouseenter', openTray);
+            wrap.addEventListener('mouseleave', scheduleClose);
 
             QUICK_SYMBOLS.forEach(({ char, color, title }) => {
               const btn = document.createElement('button');
@@ -902,9 +964,9 @@
               btn.textContent = char;
               btn.title = title;
               btn.style.cssText =
-                `appearance:none;background:transparent;color:${color};border:0;min-width:24px;height:26px;padding:0 5px;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;`;
+                `appearance:none;background:transparent;color:${color};border:0;min-width:26px;height:26px;padding:0 6px;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;`;
               btn.addEventListener('mouseenter', () => {
-                btn.style.background = 'rgba(255,255,255,0.1)';
+                btn.style.background = 'rgba(255,255,255,0.12)';
               });
               btn.addEventListener('mouseleave', () => {
                 btn.style.background = 'transparent';
@@ -920,7 +982,10 @@
                     : lastEditable && document.contains(lastEditable)
                       ? lastEditable
                       : fieldWrap.querySelector('[contenteditable="true"], textarea');
-                if (insertIntoElement(target, char)) return;
+                if (insertIntoElement(target, char)) {
+                  tray.style.display = 'none';
+                  return;
+                }
                 try {
                   await navigator.clipboard.writeText(char);
                   showToast(`已复制 ${char}`, false);
@@ -928,10 +993,12 @@
                   showToast(`符号：${char}`, false);
                 }
               });
-              group.appendChild(btn);
+              tray.appendChild(btn);
             });
 
-            tb.appendChild(group);
+            wrap.appendChild(trigger);
+            wrap.appendChild(tray);
+            tb.appendChild(wrap);
           });
         }
 

@@ -51,7 +51,7 @@ export interface ProjectItem {
   status: ProjectStatus;
   featured: boolean;
   order: number;
-  summary: string;
+  summary?: string;
   tags: string[];
   architecture?: string;
   repoUrl?: string;
