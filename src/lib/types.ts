@@ -53,7 +53,7 @@ export interface ProjectItem {
   order: number;
   summary: string;
   tags: string[];
-  architecture: string;
+  architecture?: string;
   repoUrl?: string;
   demoUrl?: string;
   cover?: string;

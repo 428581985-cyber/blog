@@ -35,7 +35,7 @@ export async function getProjects(): Promise<ProjectItem[]> {
       order: entry.data.order,
       summary: entry.data.summary,
       tags: entry.data.tags,
-      architecture: entry.data.architecture,
+      architecture: entry.data.architecture || undefined,
       repoUrl: entry.data.repoUrl || undefined,
       demoUrl: entry.data.demoUrl || undefined,
       cover: entry.data.cover || undefined,

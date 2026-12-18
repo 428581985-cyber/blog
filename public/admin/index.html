@@ -236,6 +236,17 @@
           .pv-body td {
             color: rgba(255, 255, 255, 0.68);
           }
+          .pv-body .sym-yes,
+          .pv-body .sym-no,
+          .pv-body .sym-partial {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 600;
+            line-height: 1;
+          }
+          .pv-body .sym-yes { color: #6ee7b7; }
+          .pv-body .sym-no { color: rgba(255, 255, 255, 0.34); }
+          .pv-body .sym-partial { color: #e5c07b; }
           .pv-home-en {
             margin-left: 12px;
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -372,6 +383,46 @@
           return box;
         }
 
+        function hydrateStatusMarks(container) {
+          if (!container || typeof NodeFilter === 'undefined') return;
+          const doc = container.ownerDocument;
+          const walker = doc.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+          const targets = [];
+          let node;
+          while ((node = walker.nextNode())) {
+            const p = node.parentElement;
+            if (!p || p.closest('code, pre, .sym-yes, .sym-no, .sym-partial, .pv-inline-d2')) continue;
+            if (/\[(?:y|v|n|~)\]|[✓√✗×]/i.test(node.nodeValue || '')) {
+              targets.push(node);
+            }
+          }
+          const tokenRe = /(\[(?:y|v|n|~)\]|[✓√✗×])/gi;
+          targets.forEach((textNode) => {
+            const raw = textNode.nodeValue || '';
+            const frag = doc.createDocumentFragment();
+            let last = 0;
+            raw.replace(tokenRe, (match, _g1, offset) => {
+              if (offset > last) frag.appendChild(doc.createTextNode(raw.slice(last, offset)));
+              const span = doc.createElement('span');
+              if (/^\[(?:y|v)\]$|^[✓√]$/i.test(match)) {
+                span.className = 'sym-yes';
+                span.textContent = '✓';
+              } else if (/^\[n\]$|^[✗×]$/i.test(match)) {
+                span.className = 'sym-no';
+                span.textContent = '✗';
+              } else {
+                span.className = 'sym-partial';
+                span.textContent = '~';
+              }
+              frag.appendChild(span);
+              last = offset + match.length;
+              return match;
+            });
+            if (last < raw.length) frag.appendChild(doc.createTextNode(raw.slice(last)));
+            textNode.replaceWith(frag);
+          });
+        }
+
         function hydrateInlineDiagrams(container) {
           if (!container) return;
           const doc = container.ownerDocument;
@@ -381,6 +432,7 @@
             const card = buildDiagramCard(doc, m[1]);
             p.replaceWith(card);
           });
+          hydrateStatusMarks(container);
         }
 
         if (typeof window.CMS.registerEditorComponent === 'function') {
@@ -433,9 +485,9 @@
               },
               {
                 name: 'rows',
-                label: '数据行（每行一条，列之间用 | 分隔）',
+                label: '数据行（每行一条，列间用 | 分隔；支持 [y]=✓ [n]=✗ [~]=~）',
                 widget: 'text',
-                default: '示例一 | 方案 A | 简洁说明\n示例二 | 方案 B | 补充说明',
+                default: '示例一 | [y] | 简洁说明\n示例二 | [n] | 补充说明',
               },
             ],
             pattern: /^\|(.+)\|\s*\n\|([\s:|-]+)\|\s*\n((?:\|.*\|\s*(?:\n|$))+)/m,
@@ -475,9 +527,14 @@
                   while (cells.length < colCount) cells.push('');
                   return cells.slice(0, colCount);
                 });
-              const thead = `<thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>`;
+              const formatCell = (cell) =>
+                escapeHtml(cell)
+                  .replace(/\[(?:y|v)\]|[✓√]/gi, '<span class="sym-yes">✓</span>')
+                  .replace(/\[n\]|[✗×]/gi, '<span class="sym-no">✗</span>')
+                  .replace(/\[~\]/g, '<span class="sym-partial">~</span>');
+              const thead = `<thead><tr>${headers.map((h) => `<th>${formatCell(h)}</th>`).join('')}</tr></thead>`;
               const tbody = `<tbody>${rows
-                .map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`)
+                .map((r) => `<tr>${r.map((c) => `<td>${formatCell(c)}</td>`).join('')}</tr>`)
                 .join('')}</tbody>`;
               return `<div class="pv-table-wrap"><table>${thead}${tbody}</table></div>`;
             },
@@ -651,7 +708,7 @@
             toast = document.createElement('div');
             toast.id = 'd2-drop-toast';
             toast.style.cssText =
-              'position:fixed;right:20px;bottom:20px;z-index:99999;max-width:420px;padding:12px 16px;background:#0a0a0a;color:#ededed;border:1px solid rgba(255,255,255,0.28);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
+              'position:fixed;right:18px;bottom:54px;z-index:99999;max-width:420px;padding:12px 16px;background:#0a0a0a;color:#ededed;border:1px solid rgba(255,255,255,0.28);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
             document.body.appendChild(toast);
           }
           toast.style.borderColor = isError ? '#f5a623' : 'rgba(255,255,255,0.35)';
@@ -783,6 +840,78 @@
           },
           true
         );
+
+        // 右下角极简常用符号快填栏：点击直接插入当前光标处（未聚焦输入区时自动复制）
+        const QUICK_SYMBOLS = [
+          { char: '✓', title: '支持 / 是（也可直接打 [y]）' },
+          { char: '✗', title: '不支持 / 否（也可直接打 [n]）' },
+          { char: '~', title: '部分支持（也可直接打 [~]）' },
+          { char: '—', title: '不适用 / 横杠' },
+          { char: '→', title: '右箭头' },
+          { char: '↗', title: '外链箭头' },
+          { char: '·', title: '间隔号' },
+        ];
+
+        function insertTextAtCursor(text) {
+          const active = document.activeElement;
+          if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
+            const start = active.selectionStart ?? active.value.length;
+            const end = active.selectionEnd ?? start;
+            const next = active.value.slice(0, start) + text + active.value.slice(end);
+            const proto = active.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+            const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+            if (setter) setter.call(active, next);
+            else active.value = next;
+            active.selectionStart = active.selectionEnd = start + text.length;
+            active.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          }
+          if (active && active.isContentEditable) {
+            try {
+              if (document.execCommand('insertText', false, text)) return true;
+            } catch {
+              // ignore
+            }
+          }
+          return false;
+        }
+
+        const symBar = document.createElement('div');
+        symBar.id = 'admin-symbol-bar';
+        symBar.setAttribute('aria-label', '常用符号快填');
+        symBar.style.cssText =
+          'position:fixed;right:18px;bottom:14px;z-index:9999;display:inline-flex;align-items:center;gap:2px;padding:3px 6px;background:rgba(10,10,10,0.92);border:1px solid rgba(255,255,255,0.16);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;backdrop-filter:blur(6px);';
+
+        QUICK_SYMBOLS.forEach(({ char, title }) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = char;
+          btn.title = title;
+          btn.style.cssText =
+            'appearance:none;background:transparent;color:#d4d4d4;border:0;padding:3px 7px;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.2;';
+          btn.addEventListener('mouseenter', () => {
+            btn.style.background = 'rgba(255,255,255,0.1)';
+            btn.style.color = '#ffffff';
+          });
+          btn.addEventListener('mouseleave', () => {
+            btn.style.background = 'transparent';
+            btn.style.color = '#d4d4d4';
+          });
+          btn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+          });
+          btn.addEventListener('click', async () => {
+            if (insertTextAtCursor(char)) return;
+            try {
+              await navigator.clipboard.writeText(char);
+              showToast(`已复制符号 ${char}（Ctrl+V 粘贴即可）`, false);
+            } catch {
+              showToast(`符号：${char}`, false);
+            }
+          });
+          symBar.appendChild(btn);
+        });
+        document.body.appendChild(symBar);
       })();
     </script>
   </body>

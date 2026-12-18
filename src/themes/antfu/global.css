@@ -294,6 +294,27 @@ button:focus-visible {
   background-color: var(--bg-hover);
 }
 
+.prose .sym-yes,
+.prose .sym-no,
+.prose .sym-partial {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.prose .sym-yes {
+  color: #6ee7b7;
+}
+
+.prose .sym-no {
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.prose .sym-partial {
+  color: #e5c07b;
+}
+
 /* 站长管理入口：默认对普通访客完全隐藏 */
 html:not([data-admin="true"]) [data-admin-only] {
   display: none !important;

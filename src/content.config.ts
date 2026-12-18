@@ -12,7 +12,7 @@ const projects = defineCollection({
     order: z.number().default(99),
     summary: z.string(),
     tags: z.array(z.string()).default([]),
-    architecture: z.string(),
+    architecture: z.string().optional().default(''),
     repoUrl: z.string().optional().default(''),
     demoUrl: z.string().optional().default(''),
     cover: z.string().optional().default(''),

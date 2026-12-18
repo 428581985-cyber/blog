@@ -24,17 +24,18 @@ const profile = getProfile();
 const notes = await getNotes();
 const hasInlineDiagram = /:::d2\[[a-zA-Z0-9_-]+\]/.test(entry.body ?? '');
 const archTree = hasInlineDiagram ? null : getArchTree(project.diagramGroup);
+const showMedia = !hasInlineDiagram && Boolean(archTree || project.cover || project.architecture);
 ---
 
 <ProjectDetailTemplate
   profile={profile}
   project={project}
   notesCount={notes.length}
-  showMedia={!hasInlineDiagram}
+  showMedia={showMedia}
   headings={headings}
 >
   {
-    !hasInlineDiagram && (
+    showMedia && (
       <ProjectMediaSlot
         slot="media"
         title={project.title}

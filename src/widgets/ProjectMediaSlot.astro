@@ -8,7 +8,7 @@ import D2DiagramSlot from './D2DiagramSlot.astro';
  */
 interface Props {
   title: string;
-  architecture: string;
+  architecture?: string;
   cover?: string;
   archTree?: ArchTreeData | null;
 }
@@ -23,11 +23,11 @@ const { title, architecture, cover, archTree } = Astro.props;
     <div class="media-frame">
       <img src={cover} alt={`${title} 界面预览`} class="media-cover" loading="lazy" />
     </div>
-  ) : (
+  ) : architecture ? (
     <div class="media-flow">
       <code>{architecture}</code>
     </div>
-  )
+  ) : null
 }
 
 <style>
